@@ -33,23 +33,21 @@ export function HomeTab({ onSearch, onOpenConversation, onOpenActivity }: HomeTa
 
   const home = useInvoke((api) => api.homeRead(8), [])
   const library = useInvoke((api) => api.getLibraryState(), [])
-  const recall = useInvoke((api) => api.listRecallActivities({ limit: 8 }), [])
 
   useSubscribe((events, handler) => events.onLibraryChanged(handler), () => {
     home.reload()
     library.reload()
   }, true)
 
-  useSubscribe((events, handler) => events.onRecallChanged(handler), () => recall.reload(), true)
-
   const data = home.data
   const state = library.data
-  const activities: ActivityItem[] = ((recall.data ?? []) as Array<Record<string, unknown>>).map((item) => ({
-    id: String(item.activityId ?? ''),
+  const activities: ActivityItem[] = ((data?.recent ?? []) as ConversationListItem[]).map((item) => ({
+    id: item.channelId + item.threadId,
     channelId: String(item.channelId ?? ''),
     title: String(item.title ?? ''),
-    excerpt: String(item.excerpt ?? ''),
-    time: relativeTime(String(item.createdAt ?? ''), locale)
+    excerpt: String(item.preview ?? ''),
+    time: relativeTime(String(item.lastActiveAt ?? ''), locale),
+    turns: Number(item.messageCount ?? 0)
   }))
 
   const trend: TrendPoint[] = useMemo(() => {
@@ -88,7 +86,12 @@ export function HomeTab({ onSearch, onOpenConversation, onOpenActivity }: HomeTa
         <Skeleton height={80} />
       ) : (
         <>
-          <TodayPanel saved={data?.totalConversations ?? 0} read={activities.length} total={data?.totalMessages ?? 0} />
+          <TodayPanel
+            todayMessages={data?.todayMessages ?? 0}
+            yesterdayDelta={(data?.todayMessages ?? 0) - (data?.yesterdayMessages ?? 0)}
+            todayConversations={data?.todayConversations ?? 0}
+            totalMessages={data?.totalMessages ?? 0}
+          />
           <StorageOverview
             totalBytes={state?.indexBytes ?? 0}
             conversations={data?.totalConversations ?? 0}

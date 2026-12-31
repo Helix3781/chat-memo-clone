@@ -1,4 +1,5 @@
 import { promises as fs, type Dirent } from 'node:fs'
+import { stripSystemInjection } from '@shared/text'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { AppError } from '../util/errors'
@@ -362,21 +363,9 @@ function titleFromTurns(turns: Turn[], fallback: string): string {
 }
 
 /**
- * 剥离消息里常见的系统注入包装，避免标题取到系统提示而非真实对话。
- * - <system-reminder>/<CRON_TASK>/<user_info>/<environment> 等纯系统注入：整段移除。
- * - <teammate-message> 是真实协作消息：只剥离外层标签，保留正文。
+ * 剥离消息里常见的系统注入包装（实现移至 @shared/text，渲染层共用）。
  */
-export function stripSystemInjection(raw: string): string {
-  let text = raw
-  // 纯系统注入：整段移除
-  text = text.replace(/<system-reminder[^>]*>[\s\S]*?<\/system-reminder>/gi, '')
-  text = text.replace(/<CRON_TASK[^>]*>[\s\S]*?<\/CRON_TASK>/gi, '')
-  text = text.replace(/<(user_info|environment|cron|system)[^>]*>[\s\S]*?<\/\1>/gi, '')
-  // teammate-message：剥离外层标签，保留内部正文
-  text = text.replace(/<teammate-message[^>]*>/gi, '')
-  text = text.replace(/<\/teammate-message>/gi, '')
-  return text
-}
+export { stripSystemInjection }
 
 function lastTurnTime(turns: Turn[]): number {
   const last = turns[turns.length - 1]?.time ?? 0

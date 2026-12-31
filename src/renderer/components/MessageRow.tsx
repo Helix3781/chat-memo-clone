@@ -1,4 +1,5 @@
 /** 消息行：角色 + 气泡 + 操作菜单。 */
+import { stripSystemInjection } from '@shared/text'
 import type { Turn } from '@shared/types'
 import { useI18n } from '../hooks/useI18n'
 import { call } from '../lib/bridge'
@@ -26,8 +27,11 @@ const ROLE_ICON: Record<string, IconName> = {
 export function MessageRow({ turn, channelId, threadId, highlighted }: MessageRowProps) {
   const { t } = useI18n()
 
+  // 显示层剥离系统注入（数据保留原文）；剥离后为空则回退原文
+  const displayText = stripSystemInjection(turn.text).trim() || turn.text
+
   const copy = (): void => {
-    if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(turn.text)
+    if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(displayText)
   }
 
   return (
@@ -37,7 +41,7 @@ export function MessageRow({ turn, channelId, threadId, highlighted }: MessageRo
         <span>{turn.role === 'user' ? t('conversation.user') : turn.role === 'assistant' ? t('conversation.assistant') : turn.role === 'tool' ? t('conversation.tool') : t('conversation.system')}</span>
         <span className="cm-spacer" />
         <span className="cm-muted">{new Date(turn.time).toLocaleString()}</span>
-        <CopyButton text={turn.text} />
+        <CopyButton text={displayText} />
         <Popover trigger={<button className="cm-btn cm-btn--ghost cm-btn--sm"><Icon name="menu" size={13} /></button>}>
           {(close) => (
             <div className="cm-menu" onMouseLeave={close}>
@@ -49,7 +53,7 @@ export function MessageRow({ turn, channelId, threadId, highlighted }: MessageRo
           )}
         </Popover>
       </div>
-      <MarkdownRenderer source={turn.text} />
+      <MarkdownRenderer source={displayText} />
       {turn.imageNames && turn.imageNames.length
         ? turn.imageNames.map((name) => (
             <AttachmentCard key={name} channelId={channelId} threadId={threadId} name={name} kind="image" />

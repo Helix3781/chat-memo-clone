@@ -272,6 +272,12 @@ export interface LibraryHomeRead {
   totalMessages: number
   channels: Array<{ channelId: ChannelId; count: number }>
   lastSyncAt: IsoDateTime | null
+  /** 今日（本地时区 0 点起）新增会话数。 */
+  todayConversations: number
+  /** 今日消息数（各会话 message_count 按 last_active_at 落在今日求和）。 */
+  todayMessages: number
+  /** 昨日消息数（用于较昨日 ± 对比）。 */
+  yesterdayMessages: number
 }
 
 /* ------------------------------------------------------------------ *

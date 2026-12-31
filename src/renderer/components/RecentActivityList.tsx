@@ -11,6 +11,8 @@ export interface ActivityItem {
   title: string
   excerpt: string
   time: string
+  /** 会话轮数（来自资料库 message_count）。 */
+  turns?: number
 }
 
 export interface RecentActivityListProps {
@@ -37,7 +39,10 @@ export function RecentActivityList({ items, onSelect, onViewAll }: RecentActivit
             <button key={item.id} className="cm-list-item" onClick={() => onSelect(item)}>
               <div className="cm-row-between">
                 <span className="cm-truncate" style={{ fontWeight: 600, fontSize: 13 }}>{truncate(item.title, 40)}</span>
-                <Badge kind="primary">{item.channelId}</Badge>
+                <span className="cm-row" style={{ gap: 6 }}>
+                  {typeof item.turns === 'number' && item.turns > 0 ? <Badge kind="primary">{t('home.recent.turns', { n: item.turns })}</Badge> : null}
+                  <Badge kind="primary">{item.channelId}</Badge>
+                </span>
               </div>
               <div className="cm-truncate cm-muted" style={{ fontSize: 12 }}>{truncate(item.excerpt, 80)}</div>
               <div className="cm-muted" style={{ fontSize: 11 }}>{item.time}</div>

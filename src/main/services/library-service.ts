@@ -118,12 +118,39 @@ export class LibraryService {
         'SELECT channel_id AS channelId, COUNT(*) AS count FROM conversations GROUP BY channel_id ORDER BY count DESC'
       )
       .all() as Array<{ channelId: ChannelId; count: number }>
+    // 今日/昨日按本地时区 0 点分界（last_active_at 为 UTC ISO 字符串，字典序可比）
+    const dayStart = (offsetDays: number): string => {
+      const d = new Date()
+      d.setHours(0, 0, 0, 0)
+      d.setDate(d.getDate() - offsetDays)
+      return d.toISOString()
+    }
+    const messagesSince = (iso: string): number => {
+      const row = db
+        .prepare(
+          'SELECT COALESCE(SUM(message_count), 0) AS m FROM conversations WHERE last_active_at >= ?'
+        )
+        .get(iso) as { m: number }
+      return Number(row.m ?? 0)
+    }
+    const todayMessages = messagesSince(dayStart(0))
+    const yesterdayMessages = messagesSince(dayStart(1)) - todayMessages
+    const todayConversations = Number(
+      (
+        db
+          .prepare('SELECT COUNT(*) AS c FROM conversations WHERE last_active_at >= ?')
+          .get(dayStart(0)) as { c: number }
+      ).c ?? 0
+    )
     return {
       recent,
       totalConversations: Number(totals.conversations ?? 0),
       totalMessages: Number(totals.messages ?? 0),
       channels,
-      lastSyncAt: this.lastSyncAt
+      lastSyncAt: this.lastSyncAt,
+      todayConversations,
+      todayMessages,
+      yesterdayMessages
     }
   }
 

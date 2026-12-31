@@ -43,7 +43,7 @@ export function StorageOverview({ totalBytes, conversations, messages, sources, 
       <div>
         <div className="cm-section-title" style={{ marginBottom: 6 }}>{t('home.storage.bySource')}</div>
         <div className="cm-source-bar">
-          {sources.slice(0, 3).map((source, index) => (
+          {sources.map((source, index) => (
             <div
               key={source.channelId}
               className="cm-source-bar__seg"
@@ -55,10 +55,10 @@ export function StorageOverview({ totalBytes, conversations, messages, sources, 
           ))}
         </div>
         <div className="cm-source-legend">
-          {sources.slice(0, 3).map((source, index) => (
+          {sources.map((source, index) => (
             <span key={source.channelId}>
               <span className="cm-source-legend__dot" style={{ background: COLORS[index % COLORS.length] }} />
-              {source.channelId} · {source.count}
+              {source.channelId} · {source.count} · {total > 0 ? Math.round((source.count / total) * 100) : 0}%
             </span>
           ))}
         </div>
