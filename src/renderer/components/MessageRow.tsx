@@ -24,6 +24,12 @@ const ROLE_ICON: Record<string, IconName> = {
   tool: 'mcp'
 }
 
+/** 对齐原版：用户气泡靠右、助手（agent）气泡靠左，系统/工具居中。 */
+function roleClass(role: string, highlighted?: boolean): string {
+  const base = role === 'user' ? 'cm-msg--user' : role === 'assistant' ? 'cm-msg--agent' : `cm-msg--${role}`
+  return 'cm-msg cm-fade-in ' + base + (highlighted ? ' cm-msg--highlighted' : '')
+}
+
 export function MessageRow({ turn, channelId, threadId, highlighted }: MessageRowProps) {
   const { t } = useI18n()
 
@@ -35,7 +41,7 @@ export function MessageRow({ turn, channelId, threadId, highlighted }: MessageRo
   }
 
   return (
-    <div className={'cm-msg cm-fade-in' + (highlighted ? ' cm-msg--highlighted' : '')} data-role={turn.role}>
+    <div className={roleClass(turn.role, highlighted)} data-role={turn.role}>
       <div className="cm-msg__head">
         <Icon name={ROLE_ICON[turn.role] ?? 'info'} size={13} />
         <span>{turn.role === 'user' ? t('conversation.user') : turn.role === 'assistant' ? t('conversation.assistant') : turn.role === 'tool' ? t('conversation.tool') : t('conversation.system')}</span>

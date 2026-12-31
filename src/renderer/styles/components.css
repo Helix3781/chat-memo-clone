@@ -427,7 +427,7 @@
 .cm-msg {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   max-width: 78%;
   padding: 10px 14px;
   border-radius: var(--cm-radius);
@@ -440,6 +440,15 @@
   align-self: flex-end;
   background: var(--cm-bubble-user-bg);
   border-color: var(--cm-bubble-user-border);
+  border-top-right-radius: 14px;
+}
+
+/* 助手（agent）气泡：靠左对齐（对齐原版 .msg.agent） */
+.cm-msg--agent {
+  align-self: flex-start;
+  background: var(--cm-bubble-assistant-bg);
+  border-color: var(--cm-border);
+  border-top-left-radius: 14px;
 }
 
 .cm-msg--system,
@@ -462,7 +471,7 @@
 
 /* Markdown */
 .cm-md {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.7;
   color: var(--cm-text);
   user-select: text;
