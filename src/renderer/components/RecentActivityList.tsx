@@ -1,0 +1,56 @@
+/** 最近活动列表 + 查看全部。 */
+import type { ReactNode } from 'react'
+import { useI18n } from '../hooks/useI18n'
+import { truncate } from '../lib/format'
+import { Badge } from './Badge'
+import { Button } from './Button'
+
+export interface ActivityItem {
+  id: string
+  channelId: string
+  title: string
+  excerpt: string
+  time: string
+}
+
+export interface RecentActivityListProps {
+  items: ActivityItem[]
+  onSelect: (item: ActivityItem) => void
+  onViewAll: () => void
+}
+
+export function RecentActivityList({ items, onSelect, onViewAll }: RecentActivityListProps) {
+  const { t } = useI18n()
+  return (
+    <div className="cm-card cm-stack">
+      <div className="cm-row-between">
+        <span className="cm-section-title">{t('home.recent.title')}</span>
+        <Button variant="ghost" size="sm" onClick={onViewAll}>
+          {t('common.viewAll')}
+        </Button>
+      </div>
+      {items.length === 0 ? (
+        <div className="cm-muted" style={{ padding: '12px 0' }}>{t('home.recent.empty')}</div>
+      ) : (
+        <div className="cm-stack" style={{ gap: 2 }}>
+          {items.map((item) => (
+            <button key={item.id} className="cm-list-item" onClick={() => onSelect(item)}>
+              <div className="cm-row-between">
+                <span className="cm-truncate" style={{ fontWeight: 600, fontSize: 13 }}>{truncate(item.title, 40)}</span>
+                <Badge kind="primary">{item.channelId}</Badge>
+              </div>
+              <div className="cm-truncate cm-muted" style={{ fontSize: 12 }}>{truncate(item.excerpt, 80)}</div>
+              <div className="cm-muted" style={{ fontSize: 11 }}>{item.time}</div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function RecentActivitySkeleton(): ReactNode {
+  return <div className="cm-stack" style={{ gap: 6 }} />
+}
+
+export default RecentActivityList

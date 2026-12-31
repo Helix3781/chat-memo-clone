@@ -1,0 +1,13 @@
+# 依赖与构建产物
+node_modules/
+out/
+dist/
+
+# 临时与调试
+tmp/
+*.tsbuildinfo
+*.log
+
+# 本地编辑草稿
+_edit_*.tsx
+_edit_*.ts

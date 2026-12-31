@@ -1,0 +1,33 @@
+appId: ai.chatmemo.clone
+productName: Chat Memo Clone
+copyright: Copyright © 2026 Chat Memo Clone Contributors
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+asar: true
+asarUnpack:
+  - resources/**
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: zip
+      arch:
+        - x64
+  icon: build/icon.ico
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Chat Memo Clone
+publish:
+  provider: generic
+  url: https://chatmemo-clone.local/desktop/updates/

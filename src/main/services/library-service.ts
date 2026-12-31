@@ -1,0 +1,557 @@
+import { randomUUID } from 'node:crypto'
+import { EventEmitter } from 'node:events'
+import type { DatabaseService } from '../db'
+import type { SQLInputValue as SQLParam } from 'node:sqlite'
+import { AppError } from '../util/errors'
+import { createLogger } from '../util/logger'
+import { dataRoot, libraryAssetsDir } from '../util/paths'
+import type {
+  ChannelId,
+  Conversation,
+  ConversationDetail,
+  ConversationListItem,
+  ConversationListQuery,
+  IngestionEvent,
+  LibraryHomeRead,
+  LibrarySavingBatchProgress,
+  LibrarySavingProgress,
+  LibrarySearchQuery,
+  LibrarySearchResult,
+  LibraryState,
+  Turn
+} from '@shared/types'
+
+const log = createLogger('library')
+
+/** trigram 索引要求关键词长度 ≥ 3；不足时直接过滤。 */
+const MIN_TRIGRAM_LENGTH = 3
+
+/** 规范化检索文本：小写、去除多余空白、压缩标点。 */
+export function normalizeSearchText(input: string): string {
+  return input
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\u0000-\u001f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** 把 FTS5 查询串转义为安全的字面量查询。 */
+export function toFtsQuery(input: string): string {
+  const normalized = normalizeSearchText(input)
+  if (normalized.length < MIN_TRIGRAM_LENGTH) return ''
+  return `"${normalized.replace(/"/g, '""')}"`
+}
+
+/**
+ * 资料库服务：会话读写、搜索、保存与统计。
+ *
+ * 所有查询直接打在 `node:sqlite` 上，搜索走 `conversation_search` FTS5 trigram 虚拟表。
+ */
+export class LibraryService {
+  private readonly events = new EventEmitter()
+  private saving = false
+  private grokHistoryJob: { cancel(): void } | null = null
+  private lastSyncAt: string | null = null
+  private activeJobs = 0
+
+  constructor(private readonly database: DatabaseService) {
+    this.events.setMaxListeners(64)
+  }
+
+  /* ---------------------------------------------------------------- *
+   * 事件
+   * ---------------------------------------------------------------- */
+
+  onChanged(listener: (payload: { reason: string }) => void): () => void {
+    this.events.on('changed', listener)
+    return () => this.events.off('changed', listener)
+  }
+
+  private emitChanged(reason: string): void {
+    this.events.emit('changed', { reason })
+  }
+
+  /* ---------------------------------------------------------------- *
+   * 状态
+   * ---------------------------------------------------------------- */
+
+  state(): LibraryState {
+    const db = this.database.handle
+    const conversationCount = Number(
+      (db.prepare('SELECT COUNT(*) AS c FROM conversations').get() as { c: number }).c
+    )
+    const turnCount = Number((db.prepare('SELECT COUNT(*) AS c FROM turns').get() as { c: number }).c)
+    let indexBytes = 0
+    try {
+      const row = db
+        .prepare("SELECT SUM(LENGTH(text) + LENGTH(title_search)) AS s FROM conversations")
+        .get() as { s: number | null }
+      indexBytes = Number(row.s ?? 0)
+    } catch {
+      indexBytes = 0
+    }
+    return {
+      ready: true,
+      databasePath: this.database.file,
+      dataDirectory: dataRoot(),
+      conversationCount,
+      turnCount,
+      lastSyncAt: this.lastSyncAt,
+      activeJobs: this.activeJobs,
+      savingEnabled: this.saving,
+      indexBytes,
+      error: null
+    }
+  }
+
+  homeRead(limit = 20): LibraryHomeRead {
+    const db = this.database.handle
+    const recent = this.list({ limit })
+    const totals = db
+      .prepare(
+        'SELECT COUNT(*) AS conversations, COALESCE(SUM(message_count), 0) AS messages FROM conversations'
+      )
+      .get() as { conversations: number; messages: number }
+    const channels = db
+      .prepare(
+        'SELECT channel_id AS channelId, COUNT(*) AS count FROM conversations GROUP BY channel_id ORDER BY count DESC'
+      )
+      .all() as Array<{ channelId: ChannelId; count: number }>
+    return {
+      recent,
+      totalConversations: Number(totals.conversations ?? 0),
+      totalMessages: Number(totals.messages ?? 0),
+      channels,
+      lastSyncAt: this.lastSyncAt
+    }
+  }
+
+  /* ---------------------------------------------------------------- *
+   * 读
+   * ---------------------------------------------------------------- */
+
+  list(query: ConversationListQuery = {}): ConversationListItem[] {
+    const db = this.database.handle
+    const limit = clamp(query.limit ?? 50, 1, 500)
+    const offset = Math.max(query.offset ?? 0, 0)
+    const clauses: string[] = []
+    const params: unknown[] = []
+    if (query.channelId) {
+      clauses.push('channel_id = ?')
+      params.push(query.channelId)
+    }
+    if (query.query && query.query.trim().length >= MIN_TRIGRAM_LENGTH) {
+      const fts = toFtsQuery(query.query)
+      if (fts) {
+        clauses.push(
+          'rowid IN (SELECT rowid FROM conversation_search WHERE conversation_search MATCH ?)'
+        )
+        params.push(fts)
+      }
+    }
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''
+    const rows = db
+      .prepare(
+        `SELECT channel_id, thread_id, title, last_active_at, message_count, byte_size, text, image_names
+         FROM conversations ${where}
+         ORDER BY last_active_at DESC, channel_id ASC, thread_id ASC
+         LIMIT ? OFFSET ?`
+      )
+      .all(...(params as SQLParam[]), limit, offset) as unknown as Array<Record<string, unknown>>
+    return rows.map((row) => toListItem(row))
+  }
+
+  read(channelId: ChannelId, threadId: string): ConversationDetail {
+    const db = this.database.handle
+    const row = db
+      .prepare(
+        `SELECT channel_id, thread_id, title, last_active_at, message_count, byte_size,
+                text, title_search, text_search, input_version, image_names
+         FROM conversations WHERE channel_id = ? AND thread_id = ?`
+      )
+      .get(channelId, threadId) as Record<string, unknown> | undefined
+    if (!row) {
+      throw new AppError('not_found', `会话不存在：${channelId}/${threadId}`, {
+        details: { channelId, threadId }
+      })
+    }
+    const turns = db
+      .prepare('SELECT seq, activity FROM turns WHERE chat = ? ORDER BY time, seq')
+      .all(`${channelId}:${threadId}`) as Array<{ seq: number; activity: string }>
+    return {
+      ...toConversation(row),
+      turns: turns.map((turn) => decodeTurn(turn.seq, turn.activity))
+    }
+  }
+
+  /** FTS5 trigram 全文搜索。 */
+  search(query: LibrarySearchQuery): LibrarySearchResult {
+    const started = Date.now()
+    const db = this.database.handle
+    const limit = clamp(query.limit ?? 30, 1, 200)
+    const offset = Math.max(query.offset ?? 0, 0)
+    const fts = toFtsQuery(query.query)
+    if (!fts) {
+      // FTS5 trigram 需要 ≥3 个字符；1-2 字查询（如“异步”）退回 LIKE 匹配，
+      // 避免短查询在 UI 上永远返回空结果。
+      const raw = query.query.trim()
+      if (!raw) {
+        return { items: [], total: 0, tookMs: Date.now() - started, normalizedQuery: '' }
+      }
+      const like = '%' + raw.replace(/[%_\\]/g, (m) => '\\' + m) + '%'
+      const likeChannel = query.channelId ? 'AND c.channel_id = ?' : ''
+      const likeWhere = `(c.title LIKE ? ESCAPE '\\' OR c.text LIKE ? ESCAPE '\\') ${likeChannel}`
+      const likeParams: SQLParam[] = query.channelId ? [like, like, query.channelId] : [like, like]
+      const totalRow = db
+        .prepare(`SELECT COUNT(*) AS c FROM conversations c WHERE ${likeWhere}`)
+        .get(...likeParams) as { c: number }
+      const rows = db
+        .prepare(
+          `SELECT c.channel_id, c.thread_id, c.title, c.last_active_at, c.message_count,
+                  c.byte_size, c.text, c.image_names
+           FROM conversations c
+           WHERE ${likeWhere}
+           ORDER BY c.last_active_at DESC
+           LIMIT ? OFFSET ?`
+        )
+        .all(...likeParams, limit, offset) as Array<Record<string, unknown>>
+      const items = rows.map((row) => toListItem(row))
+      return { items, total: Number(totalRow.c ?? 0), tookMs: Date.now() - started, normalizedQuery: normalizeSearchText(raw) }
+    }
+    const params: SQLParam[] = [fts]
+    let channelClause = ''
+    if (query.channelId) {
+      channelClause = 'AND c.channel_id = ?'
+      params.push(query.channelId)
+    }
+    const totalRow = db
+      .prepare(
+        `SELECT COUNT(*) AS c FROM conversation_search s
+         JOIN conversations c ON c.rowid = s.rowid
+         WHERE conversation_search MATCH ? ${channelClause}`
+      )
+      .get(...params) as { c: number }
+    const rows = db
+      .prepare(
+        `SELECT c.channel_id, c.thread_id, c.title, c.last_active_at, c.message_count,
+                c.byte_size, c.text, c.image_names,
+                snippet(conversation_search, 1, '«', '»', '…', 12) AS snippet
+         FROM conversation_search s
+         JOIN conversations c ON c.rowid = s.rowid
+         WHERE conversation_search MATCH ? ${channelClause}
+         ORDER BY rank
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, limit, offset) as unknown as Array<Record<string, unknown>>
+    const items = rows.map((row) => ({
+      ...toListItem(row),
+      preview: typeof row.snippet === 'string' ? row.snippet : ''
+    }))
+    return {
+      items,
+      total: Number(totalRow.c ?? 0),
+      tookMs: Date.now() - started,
+      normalizedQuery: normalizeSearchText(query.query)
+    }
+  }
+
+  /* ---------------------------------------------------------------- *
+   * 写
+   * ---------------------------------------------------------------- */
+
+  /** 保存一个会话（含轮次），返回保存结果。 */
+  saveConversation(input: {
+    channelId: ChannelId
+    threadId: string
+    title: string
+    lastActiveAt?: string
+    turns: Turn[]
+    inputVersion?: string | null
+    imageNames?: string[]
+  }): Conversation {
+    const db = this.database.handle
+    const turns = input.turns
+    const text = turns
+      .map((turn) => `${turn.role === 'user' ? 'User' : turn.role === 'assistant' ? 'Assistant' : turn.role}\n${turn.text}`)
+      .join('\n\n')
+    const titleSearch = normalizeSearchText(input.title)
+    const textSearch = normalizeSearchText(text)
+    const lastActiveAt = input.lastActiveAt ?? new Date().toISOString()
+    const byteSize = Buffer.byteLength(text, 'utf8')
+    const imageNames = JSON.stringify(input.imageNames ?? [])
+
+    this.database.transaction(() => {
+      db.prepare(
+        `INSERT INTO conversations
+           (channel_id, thread_id, title, last_active_at, message_count, byte_size,
+            text, title_search, text_search, input_version, image_names)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(channel_id, thread_id) DO UPDATE SET
+           title = excluded.title,
+           last_active_at = excluded.last_active_at,
+           message_count = excluded.message_count,
+           byte_size = excluded.byte_size,
+           text = excluded.text,
+           title_search = excluded.title_search,
+           text_search = excluded.text_search,
+           input_version = excluded.input_version,
+           image_names = excluded.image_names`
+      ).run(
+        input.channelId,
+        input.threadId,
+        input.title,
+        lastActiveAt,
+        turns.length,
+        byteSize,
+        text,
+        titleSearch,
+        textSearch,
+        input.inputVersion ?? null,
+        imageNames
+      )
+      const chatKey = `${input.channelId}:${input.threadId}`
+      db.prepare('DELETE FROM turns WHERE chat = ?').run(chatKey)
+      const insertTurn = db.prepare('INSERT INTO turns (chat, time, seq, activity) VALUES (?, ?, ?, ?)')
+      turns.forEach((turn, index) => {
+        insertTurn.run(chatKey, turn.time || Date.now(), index + 1, JSON.stringify(turn))
+      })
+    })
+
+    this.lastSyncAt = new Date().toISOString()
+    this.emitChanged('saved')
+    return this.read(input.channelId, input.threadId)
+  }
+
+  /** 批量保存：逐条写入并推送进度。 */
+  async saveBatch(
+    items: Array<{
+      channelId: ChannelId
+      threadId: string
+      title: string
+      lastActiveAt?: string
+      turns: Turn[]
+    }>,
+    onProgress?: (progress: LibrarySavingBatchProgress) => void
+  ): Promise<{ saved: number; failed: number; batchId: string }> {
+    const batchId = randomUUID()
+    const total = items.length
+    let saved = 0
+    let failed = 0
+    this.saving = true
+    onProgress?.({ batchId, phase: 'running', completed: 0, total })
+    for (const item of items) {
+      try {
+        this.saveConversation(item)
+        saved += 1
+      } catch (error) {
+        failed += 1
+        log.error('批量保存失败', error)
+      }
+      onProgress?.({
+        batchId,
+        phase: 'running',
+        completed: saved + failed,
+        total,
+        current: { channelId: item.channelId, threadId: item.threadId }
+      })
+    }
+    this.saving = false
+    onProgress?.({ batchId, phase: failed ? 'failed' : 'done', completed: saved + failed, total })
+    this.emitChanged('batch')
+    return { saved, failed, batchId }
+  }
+
+  /** 单条保存进度事件负载。 */
+  savingProgress(payload: LibrarySavingProgress): void {
+    this.events.emit('saving', payload)
+  }
+
+  /** 重新扫描（重扫采集来源）。 */
+  async resync(): Promise<{ scanned: number; saved: number }> {
+    this.activeJobs += 1
+    try {
+      // 由采集器骨架填充；此处至少执行一次全量重建索引。
+      const { runAllSources } = await import('../sources/index')
+      const result = await runAllSources({
+        onConversation: (conversation) => {
+          this.saveConversation(conversation)
+        }
+      })
+      this.lastSyncAt = new Date().toISOString()
+      this.emitChanged('resync')
+      return { scanned: result.scanned, saved: result.saved }
+    } finally {
+      this.activeJobs -= 1
+    }
+  }
+
+  /** 手动刷新：重建 FTS 索引并重算统计。 */
+  refresh(): { rebuilt: boolean; conversations: number } {
+    const db = this.database.handle
+    db.exec("INSERT INTO conversation_search(conversation_search) VALUES('rebuild')")
+    const conversations = Number(
+      (db.prepare('SELECT COUNT(*) AS c FROM conversations').get() as { c: number }).c
+    )
+    this.lastSyncAt = new Date().toISOString()
+    this.emitChanged('refresh')
+    return { rebuilt: true, conversations }
+  }
+
+  /** 标记已呈现（防重复弹窗）。 */
+  presented(channelId: ChannelId, threadId: string): { presented: boolean } {
+    const db = this.database.handle
+    const row = db
+      .prepare('SELECT 1 AS x FROM conversations WHERE channel_id = ? AND thread_id = ?')
+      .get(channelId, threadId)
+    return { presented: Boolean(row) }
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Grok 历史同步
+   * ---------------------------------------------------------------- */
+
+  startGrokHistory(): { started: boolean; jobId: string } {
+    if (this.grokHistoryJob) {
+      throw new AppError('grok_sync_state_invalid', '已有正在进行的 Grok 历史同步任务')
+    }
+    const jobId = randomUUID()
+    const controller = new AbortController()
+    this.grokHistoryJob = { cancel: () => controller.abort() }
+    void (async () => {
+      try {
+        const { runSource } = await import('../sources/index')
+        await runSource('grok-bot', {
+          signal: controller.signal,
+          onConversation: (conversation) => {
+            this.saveConversation(conversation)
+          }
+        })
+        this.emitChanged('grok-history')
+      } catch (error) {
+        if ((error as { name?: string })?.name !== 'AbortError') {
+          log.warn('Grok 历史同步中断', error)
+        }
+      } finally {
+        this.grokHistoryJob = null
+      }
+    })()
+    return { started: true, jobId }
+  }
+
+  cancelGrokHistory(): { cancelled: boolean } {
+    const job = this.grokHistoryJob
+    if (!job) return { cancelled: false }
+    job.cancel()
+    this.grokHistoryJob = null
+    return { cancelled: true }
+  }
+
+  /* ---------------------------------------------------------------- *
+   * 采集事件
+   * ---------------------------------------------------------------- */
+
+  recordIngestionEvent(event: IngestionEvent): void {
+    const db = this.database.handle
+    db.prepare(
+      `INSERT OR REPLACE INTO ingestion_events
+         (channel_id, thread_id, batch_id, accepted_at, message_groups,
+          capture_device_id, capture_device_name, ingest_method)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      event.channelId,
+      event.threadId,
+      event.batchId,
+      event.acceptedAt,
+      JSON.stringify(event.messageGroups),
+      event.captureDeviceId,
+      event.captureDeviceName,
+      event.ingestMethod
+    )
+  }
+
+  ingestionEvents(channelId: ChannelId, threadId: string): IngestionEvent[] {
+    const db = this.database.handle
+    const rows = db
+      .prepare(
+        `SELECT channel_id, thread_id, batch_id, accepted_at, message_groups,
+                capture_device_id, capture_device_name, ingest_method
+         FROM ingestion_events WHERE channel_id = ? AND thread_id = ?
+         ORDER BY accepted_at ASC, batch_id ASC`
+      )
+      .all(channelId, threadId) as Array<Record<string, unknown>>
+    return rows.map((row) => ({
+      channelId: row.channel_id as ChannelId,
+      threadId: row.thread_id as string,
+      batchId: row.batch_id as string,
+      acceptedAt: row.accepted_at as string,
+      messageGroups: safeParseArray(row.message_groups),
+      captureDeviceId: (row.capture_device_id as string | null) ?? null,
+      captureDeviceName: (row.capture_device_name as string | null) ?? null,
+      ingestMethod: (row.ingest_method as IngestionEvent['ingestMethod']) ?? null
+    }))
+  }
+
+  /** 资料库图片目录。 */
+  get assetsDirectory(): string {
+    return libraryAssetsDir()
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 辅助
+ * ------------------------------------------------------------------ */
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(Math.trunc(value), min), max)
+}
+
+function safeParseArray(value: unknown): unknown[] {
+  if (typeof value !== 'string') return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function toConversation(row: Record<string, unknown>): Conversation {
+  return {
+    channelId: row.channel_id as ChannelId,
+    threadId: row.thread_id as string,
+    title: String(row.title ?? ''),
+    lastActiveAt: String(row.last_active_at ?? ''),
+    messageCount: Number(row.message_count ?? 0),
+    byteSize: Number(row.byte_size ?? 0),
+    text: String(row.text ?? ''),
+    titleSearch: String(row.title_search ?? ''),
+    textSearch: String(row.text_search ?? ''),
+    inputVersion: (row.input_version as string | null) ?? null,
+    imageNames: safeParseArray(row.image_names) as string[] | null
+  }
+}
+
+function toListItem(row: Record<string, unknown>): ConversationListItem {
+  const text = String(row.text ?? '')
+  return {
+    channelId: row.channel_id as ChannelId,
+    threadId: row.thread_id as string,
+    title: String(row.title ?? ''),
+    lastActiveAt: String(row.last_active_at ?? ''),
+    messageCount: Number(row.message_count ?? 0),
+    byteSize: Number(row.byte_size ?? 0),
+    preview: text.slice(0, 200),
+    imageNames: safeParseArray(row.image_names) as string[]
+  }
+}
+
+function decodeTurn(seq: number, activity: string): Turn {
+  try {
+    const parsed = JSON.parse(activity) as Turn
+    return { ...parsed, index: parsed.index ?? seq }
+  } catch {
+    return { index: seq, role: 'assistant', text: activity, time: 0 }
+  }
+}
+

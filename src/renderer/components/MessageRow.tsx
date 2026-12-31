@@ -1,0 +1,62 @@
+/** 消息行：角色 + 气泡 + 操作菜单。 */
+import type { Turn } from '@shared/types'
+import { useI18n } from '../hooks/useI18n'
+import { call } from '../lib/bridge'
+import { Icon, type IconName } from './Icon'
+import { MenuItem } from './MenuItem'
+import { Popover } from './Popover'
+import { MarkdownRenderer } from './MarkdownRenderer'
+import { CopyButton } from './CopyButton'
+import { AttachmentCard } from './AttachmentCard'
+
+export interface MessageRowProps {
+  turn: Turn
+  channelId: string
+  threadId: string
+  highlighted?: boolean
+}
+
+const ROLE_ICON: Record<string, IconName> = {
+  user: 'account',
+  assistant: 'brain',
+  system: 'info',
+  tool: 'mcp'
+}
+
+export function MessageRow({ turn, channelId, threadId, highlighted }: MessageRowProps) {
+  const { t } = useI18n()
+
+  const copy = (): void => {
+    if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(turn.text)
+  }
+
+  return (
+    <div className={'cm-msg cm-fade-in' + (highlighted ? ' cm-msg--highlighted' : '')} data-role={turn.role}>
+      <div className="cm-msg__head">
+        <Icon name={ROLE_ICON[turn.role] ?? 'info'} size={13} />
+        <span>{turn.role === 'user' ? t('conversation.user') : turn.role === 'assistant' ? t('conversation.assistant') : turn.role === 'tool' ? t('conversation.tool') : t('conversation.system')}</span>
+        <span className="cm-spacer" />
+        <span className="cm-muted">{new Date(turn.time).toLocaleString()}</span>
+        <CopyButton text={turn.text} />
+        <Popover trigger={<button className="cm-btn cm-btn--ghost cm-btn--sm"><Icon name="menu" size={13} /></button>}>
+          {(close) => (
+            <div className="cm-menu" onMouseLeave={close}>
+              <MenuItem icon="copy" label={t('conversation.actions.copy')} onSelect={() => { copy(); close() }} />
+              <MenuItem icon="share" label={t('conversation.actions.share')} onSelect={() => { void call((api) => api.trackTelemetry({ name: 'message_share' })); close() }} />
+              <MenuItem icon="brain" label={t('conversation.actions.recall')} onSelect={() => { void call((api) => api.trackTelemetry({ name: 'recall_message', properties: { turn: turn.index } })); close() }} />
+              <MenuItem icon="reveal" label={t('conversation.actions.revealFile')} onSelect={() => { void call((api) => api.revealReferencedFile('')); close() }} />
+            </div>
+          )}
+        </Popover>
+      </div>
+      <MarkdownRenderer source={turn.text} />
+      {turn.imageNames && turn.imageNames.length
+        ? turn.imageNames.map((name) => (
+            <AttachmentCard key={name} channelId={channelId} threadId={threadId} name={name} kind="image" />
+          ))
+        : null}
+    </div>
+  )
+}
+
+export default MessageRow

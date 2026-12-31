@@ -1,0 +1,312 @@
+@import './tokens.css';
+
+/* ------------------------------------------------------------------ *
+ * 重置与排版
+ * ------------------------------------------------------------------ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root,
+#tray-root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--cm-font-ui);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--cm-text);
+  background: var(--cm-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  user-select: none;
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+p {
+  margin: 0;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--cm-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+::selection {
+  background: var(--cm-primary-soft);
+  color: var(--cm-text);
+}
+
+/* 文本可选区（阅读器全文选区） */
+.cm-selectable {
+  user-select: text;
+}
+
+/* ------------------------------------------------------------------ *
+ * 滚动条
+ * ------------------------------------------------------------------ */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cm-border-strong);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cm-text-muted);
+  background-clip: content-box;
+}
+
+/* ------------------------------------------------------------------ *
+ * 通用布局
+ * ------------------------------------------------------------------ */
+
+.cm-app {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+}
+
+.cm-sidebar {
+  width: var(--cm-sidebar-width);
+  flex: 0 0 var(--cm-sidebar-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--cm-bg-elevated);
+  border-right: 1px solid var(--cm-border);
+  overflow-y: auto;
+}
+
+.cm-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cm-content-scroll {
+  overflow-y: auto;
+  flex: 1 1 auto;
+  padding: 20px 24px 32px;
+}
+
+.cm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cm-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cm-spacer {
+  flex: 1 1 auto;
+}
+
+.cm-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--cm-text-secondary);
+}
+
+.cm-muted {
+  color: var(--cm-text-muted);
+}
+
+.cm-secondary {
+  color: var(--cm-text-secondary);
+}
+
+.cm-mono {
+  font-family: var(--cm-font-mono);
+  font-size: 0.92em;
+}
+
+.cm-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ *
+ * 控件
+ * ------------------------------------------------------------------ */
+
+.cm-input {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--cm-bg-inset);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-sm);
+  outline: none;
+  transition: border-color var(--cm-transition-fast), box-shadow var(--cm-transition-fast);
+}
+
+.cm-input:focus {
+  border-color: var(--cm-primary);
+  box-shadow: 0 0 0 3px var(--cm-primary-soft);
+}
+
+.cm-input::placeholder {
+  color: var(--cm-text-muted);
+}
+
+.cm-textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px 12px;
+  resize: vertical;
+  background: var(--cm-bg-inset);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-sm);
+  outline: none;
+  user-select: text;
+}
+
+.cm-textarea:focus {
+  border-color: var(--cm-primary);
+  box-shadow: 0 0 0 3px var(--cm-primary-soft);
+}
+
+.cm-card {
+  background: var(--cm-bg-elevated);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius);
+}
+
+.cm-divider {
+  height: 1px;
+  background: var(--cm-border-subtle);
+  margin: 12px 0;
+}
+
+/* 骨架屏 */
+.cm-skeleton {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    var(--cm-bg-hover) 25%,
+    var(--cm-bg-active) 37%,
+    var(--cm-bg-hover) 63%
+  );
+  background-size: 400% 100%;
+  animation: cm-shimmer 1.4s ease infinite;
+  border-radius: var(--cm-radius-sm);
+}
+
+@keyframes cm-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* 淡入 */
+@keyframes cm-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cm-fade-in {
+  animation: cm-fade-in var(--cm-transition) both;
+}
+
+@keyframes cm-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cm-slide-up {
+  animation: cm-slide-up var(--cm-transition) both;
+}
+
+/* 高亮命中词 */
+.cm-hit {
+  background: var(--cm-warning-soft);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+  font-weight: 600;
+}

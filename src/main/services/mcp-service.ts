@@ -1,0 +1,285 @@
+import http from 'node:http'
+import { EventEmitter } from 'node:events'
+import { AppError } from '../util/errors'
+import { createLogger } from '../util/logger'
+import { localMcpConfigPath } from '../util/paths'
+import { atomicWriteJson, readJsonFile } from '../util/atomic-write'
+import {
+  MCP_TOOLS,
+  MCP_SERVER_NAME,
+  MCP_SERVER_VERSION,
+  LOCAL_MCP_PORT
+} from './mcp-library'
+import type { McpLibraryAdapter } from './mcp-library'
+import type { LocalMcpState, McpClientConfig } from '@shared/types'
+
+const log = createLogger('mcp')
+
+/** 原版契约常量（HTTP JSON-RPC，端口 3790，工具 recall + list_conversations）。 */
+export { MCP_TOOLS, MCP_SERVER_NAME, MCP_SERVER_VERSION, LOCAL_MCP_PORT }
+
+export interface McpToolHandler {
+  (input: Record<string, unknown>): Promise<unknown>
+}
+
+/** JSON-RPC 请求体。 */
+interface JsonRpcRequest {
+  jsonrpc?: string
+  id?: string | number | null
+  method?: string
+  params?: Record<string, unknown>
+}
+
+/**
+ * 本地 MCP 服务（对齐原版契约：HTTP 端口 3790）。
+ *
+ * - 传输：HTTP JSON-RPC 2.0，POST /mcp/<callerName>（原版 parseLocalMcpPath 契约）。
+ * - 工具：`recall`（关键词召回会话）+ `list_conversations`（列出会话）。
+ * - 数据通过 McpLibraryAdapter 从资料库读取（bootstrap 注入）。
+ */
+export class McpService {
+  private readonly events = new EventEmitter()
+  private server: http.Server | null = null
+  private taken = false
+  private takenBy: string | null = null
+  private tools = new Map<string, McpToolHandler>()
+  private library: McpLibraryAdapter | null = null
+
+  constructor() {
+    this.events.setMaxListeners(16)
+    this.tools.set('recall', async (input: Record<string, unknown>) =>
+      this.requireLibrary().recall({
+        query: String(input.query ?? ''),
+        limit: typeof input.limit === 'number' ? input.limit : undefined,
+        sources: Array.isArray(input.sources)
+          ? input.sources.filter((s): s is string => typeof s === 'string')
+          : undefined
+      })
+    )
+    this.tools.set('list_conversations', async (input: Record<string, unknown>) =>
+      this.requireLibrary().listConversations({
+        limit: typeof input.limit === 'number' ? input.limit : undefined,
+        offset: typeof input.offset === 'number' ? input.offset : undefined,
+        sources: Array.isArray(input.sources)
+          ? input.sources.filter((s): s is string => typeof s === 'string')
+          : undefined
+      })
+    )
+  }
+
+  /** 广播状态变化。 */
+  private emitChanged(): void {
+    this.events.emit('changed', this.state())
+  }
+
+  /** 注入资料库读取适配器。 */
+  attachLibrary(adapter: McpLibraryAdapter): void {
+    this.library = adapter
+  }
+
+  private requireLibrary(): McpLibraryAdapter {
+    if (!this.library) {
+      throw new AppError('mcp_protocol_failed', '资料库尚未就绪，无法执行 MCP 工具')
+    }
+    return this.library
+  }
+
+  onChanged(listener: (state: LocalMcpState) => void): () => void {
+    this.events.on('changed', listener)
+    return () => this.events.off('changed', listener)
+  }
+
+  state(): LocalMcpState {
+    return {
+      running: this.server !== null,
+      taken: this.taken,
+      takenBy: this.takenBy,
+      port: LOCAL_MCP_PORT,
+      configPath: localMcpConfigPath(),
+      toolCount: MCP_TOOLS.length,
+      serverName: MCP_SERVER_NAME,
+      version: MCP_SERVER_VERSION,
+      updatedAt: new Date().toISOString()
+    }
+  }
+
+  /** 注册工具实现（可覆盖默认）。 */
+  registerTool(name: string, handler: McpToolHandler): void {
+    this.tools.set(name, handler)
+  }
+
+  /** 启动 HTTP MCP 服务（127.0.0.1:3790）。 */
+  async start(): Promise<LocalMcpState> {
+    if (this.server) return this.state()
+    const server = http.createServer((req, res) => {
+      void this.handleHttp(req, res)
+    })
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject)
+        server.listen(LOCAL_MCP_PORT, '127.0.0.1', () => resolve())
+      })
+    } catch (error) {
+      throw new AppError('mcp_protocol_failed', `本地 MCP 服务启动失败：${String(error)}`, {
+        cause: error
+      })
+    }
+    this.server = server
+    log.info(`本地 MCP HTTP 服务已监听 http://127.0.0.1:${LOCAL_MCP_PORT}/mcp/<caller>`)
+    try {
+      await this.writeClientConfig()
+    } catch {
+      // 配置写失败不阻断服务
+    }
+    this.emitChanged()
+    return this.state()
+  }
+
+  /** 停止本地 MCP HTTP 服务。 */
+  async stop(): Promise<LocalMcpState> {
+    const server = this.server
+    this.server = null
+    if (server) {
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+    this.emitChanged()
+    return this.state()
+  }
+
+  /** 接管 / 释放（对应 local-mcp:taking）。 */
+  take(requester: string | null): { taken: boolean; takenBy: string | null } {
+    if (requester) {
+      this.taken = true
+      this.takenBy = requester
+    } else {
+      this.taken = false
+      this.takenBy = null
+    }
+    this.emitChanged()
+    return { taken: this.taken, takenBy: this.takenBy }
+  }
+
+  /** 写出客户端配置 mcp.json（HTTP 端点形态）。 */
+  async writeClientConfig(): Promise<McpClientConfig> {
+    const config: McpClientConfig = {
+      mcpServers: {
+        [MCP_SERVER_NAME]: {
+          command: 'chatmemo-desktop',
+          args: ['mcp'],
+          env: { CHATMEMO_MCP_ENDPOINT: `http://127.0.0.1:${LOCAL_MCP_PORT}/mcp/local` }
+        }
+      }
+    }
+    try {
+      await atomicWriteJson(localMcpConfigPath(), config)
+    } catch (error) {
+      log.warn('写入 mcp.json 失败', error)
+      throw new AppError('mcp_config_write_failed', '写入 mcp.json 失败', { cause: error })
+    }
+    return config
+  }
+
+  /** 读取客户端配置。 */
+  async readClientConfig(): Promise<McpClientConfig> {
+    return readJsonFile<McpClientConfig>(localMcpConfigPath(), { mcpServers: {} })
+  }
+
+  /** 处理一条 HTTP 请求（POST /mcp/<caller>）。 */
+  private async handleHttp(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+    const jsonReply = (status: number, payload: unknown): void => {
+      res.writeHead(status, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(payload))
+    }
+    if (req.method !== 'POST') {
+      jsonReply(405, {
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: -32000, message: '仅支持 POST（MCP JSON-RPC over HTTP）' }
+      })
+      return
+    }
+    // 路径校验：/mcp/<caller>（原版 parseLocalMcpPath 契约）
+    if (!/^\/mcp\/[^/]+$/.test(req.url ?? '')) {
+      jsonReply(404, {
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: -32000, message: '路径无效，应为 /mcp/<callerName>' }
+      })
+      return
+    }
+    let body = ''
+    req.on('data', (chunk: Buffer) => {
+      body += chunk.toString('utf8')
+    })
+    req.on('end', async () => {
+      let request: JsonRpcRequest
+      try {
+        request = JSON.parse(body) as JsonRpcRequest
+      } catch {
+        jsonReply(400, {
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32700, message: 'JSON 解析失败' }
+        })
+        return
+      }
+      const reply = await this.handleRpc(request)
+      if (reply) jsonReply(200, reply)
+      else jsonReply(204, {})
+    })
+  }
+
+  /**
+   * 处理一条 JSON-RPC 2.0 请求（HTTP 传输）。
+   * 返回响应对象；通知（无 id）返回 null。
+   */
+  async handleRpc(request: {
+    jsonrpc?: string
+    id?: string | number | null
+    method?: string
+    params?: Record<string, unknown>
+  }): Promise<Record<string, unknown> | null> {
+    const { id, method, params } = request
+    if (!method) return null
+    const isNotification = id === undefined || id === null
+    const reply = (result: unknown): Record<string, unknown> | null =>
+      isNotification ? null : { jsonrpc: '2.0', id, result }
+    const fail = (code: number, message: string): Record<string, unknown> | null =>
+      isNotification ? null : { jsonrpc: '2.0', id, error: { code, message } }
+
+    switch (method) {
+      case 'initialize': {
+        return reply({
+          protocolVersion: '2024-11-05',
+          capabilities: { tools: {} },
+          serverInfo: { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION }
+        })
+      }
+      case 'notifications/initialized': {
+        return null
+      }
+      case 'tools/list': {
+        return reply({ tools: MCP_TOOLS })
+      }
+      case 'tools/call': {
+        const name = String(params?.name ?? '')
+        const handler = this.tools.get(name)
+        if (!handler) {
+          return fail(-32601, `未知工具：${name}`)
+        }
+        try {
+          const result = await handler((params?.arguments as Record<string, unknown>) ?? {})
+          return reply({ content: [{ type: 'text', text: JSON.stringify(result) }] })
+        } catch (error) {
+          return fail(-32603, error instanceof Error ? error.message : String(error))
+        }
+      }
+      case 'ping': {
+        return reply({})
+      }
+      default: {
+        return fail(-32601, `未实现的方法：${method}`)
+      }
+    }
+  }
+}
