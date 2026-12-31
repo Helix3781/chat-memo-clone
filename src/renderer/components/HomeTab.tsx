@@ -44,6 +44,7 @@ export function HomeTab({ onSearch, onOpenConversation, onOpenActivity }: HomeTa
   const activities: ActivityItem[] = ((data?.recent ?? []) as ConversationListItem[]).map((item) => ({
     id: item.channelId + item.threadId,
     channelId: String(item.channelId ?? ''),
+    threadId: String(item.threadId ?? ''),
     title: String(item.title ?? ''),
     excerpt: String(item.preview ?? ''),
     time: relativeTime(String(item.lastActiveAt ?? ''), locale),

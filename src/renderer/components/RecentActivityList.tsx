@@ -8,6 +8,7 @@ import { Button } from './Button'
 export interface ActivityItem {
   id: string
   channelId: string
+  threadId: string
   title: string
   excerpt: string
   time: string

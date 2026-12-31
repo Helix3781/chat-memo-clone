@@ -77,7 +77,17 @@ function MainWindow(): React.ReactElement {
   }
 
   const openActivity = (item: ActivityItem): void => {
-    setActivityId(item.id)
+    // 首页最近活动来自资料库 recent，直接打开对应会话阅读器（不再走 recall 活动）
+    openConversation({
+      channelId: item.channelId,
+      threadId: item.threadId,
+      title: item.title,
+      lastActiveAt: '',
+      messageCount: typeof item.turns === 'number' ? item.turns : 0,
+      byteSize: 0,
+      preview: item.excerpt,
+      imageNames: []
+    } as ConversationListItem)
   }
 
   useEffect(() => {

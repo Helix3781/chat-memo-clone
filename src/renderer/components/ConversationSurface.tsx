@@ -5,6 +5,9 @@ import { useI18n } from '../hooks/useI18n'
 import { call } from '../lib/bridge'
 import { useToast } from '../hooks/useToast'
 import { truncate } from '../lib/format'
+import { stripSystemInjection } from '@shared/text'
+import { Popover } from './Popover'
+import { MenuItem } from './MenuItem'
 import { MessageRow } from './MessageRow'
 import { ReadGapMarker } from './ReadGapMarker'
 import { SearchInput } from './SearchInput'
@@ -48,6 +51,46 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
   const visible = turns.slice(0, INITIAL_TURNS)
   const hidden = Math.max(0, turns.length - INITIAL_TURNS)
 
+  /** 目标 AI（对齐原版 remote AI targets，含 other 语义的"仅复制"）。 */
+  const AI_TARGETS = [
+    { key: 'claude', label: 'conversation.continue.claude', url: 'https://claude.ai/new' },
+    { key: 'chatgpt', label: 'conversation.continue.chatgpt', url: 'https://chatgpt.com/' },
+    { key: 'gemini', label: 'conversation.continue.gemini', url: 'https://gemini.google.com/app' },
+    { key: 'grok', label: 'conversation.continue.grok', url: 'https://grok.com/' },
+    { key: 'none', label: 'conversation.continue.clipboardOnly', url: null }
+  ] as const
+
+  /** 单轮长度与总长度上限（超出截断，保留对话开头）。 */
+  const CONTINUE_TURN_LIMIT = 800
+  const CONTINUE_TOTAL_LIMIT = 12000
+
+  const buildContinueContext = (): string => {
+    const header = `我在 AI 记忆助手「Chat Memo」里存过一段对话，现在想在你这接着聊。\n\n# 会话：《${detail?.title ?? ''}》（${detail?.channelId ?? ''} · ${turns.length} 轮）\n`
+    const parts: string[] = []
+    let size = header.length
+    let cut = 0
+    for (const turn of turns) {
+      const text = stripSystemInjection(turn.text).replace(/\s+/g, ' ').trim()
+      if (!text) continue
+      const role = turn.role === 'user' ? '【用户】' : turn.role === 'assistant' ? '【助手】' : `【${turn.role}】`
+      const line = `\n${role} ${text.slice(0, CONTINUE_TURN_LIMIT)}`
+      if (size + line.length > CONTINUE_TOTAL_LIMIT) { cut = turns.length - turns.indexOf(turn); break }
+      parts.push(line)
+      size += line.length
+    }
+    const tail = cut > 0 ? `\n\n（后续 ${cut} 轮已截断，可在 Chat Memo 资料库查看完整内容）` : ''
+    return header + parts.join('') + tail
+  }
+
+  const continueInAi = (target: { label: string; url: string | null }): void => {
+    const context = buildContinueContext()
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(context)
+      toast.push(t('conversation.continue.copied'), 'success')
+    }
+    if (target.url) window.open(target.url, '_blank')
+  }
+
   const markPresented = async (): Promise<void> => {
     if (!detail) return
     const ok = await call((api) => api.markPresented(detail.channelId, detail.threadId))
@@ -77,6 +120,16 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
             <span className="cm-truncate" style={{ fontWeight: 600 }}>{detail.title}</span>
           </div>
           <div className="cm-row">
+            <Popover trigger={<Button size="sm" variant="primary"><Icon name="share" size={13} />{t('conversation.continue.title')}</Button>}>
+              {(close) => (
+                <div className="cm-menu" onMouseLeave={close}>
+                  <div className="cm-muted" style={{ fontSize: 11, padding: '4px 10px' }}>{t('conversation.continue.desc')}</div>
+                  {AI_TARGETS.map((target) => (
+                    <MenuItem key={target.key} icon="share" label={t(target.label as never)} onSelect={() => { continueInAi(target); close() }} />
+                  ))}
+                </div>
+              )}
+            </Popover>
             <Button size="sm" onClick={() => void markPresented()}>{t('library.preview')}</Button>
             <Button size="sm" onClick={onOpenList}><Icon name="library" size={13} />{t('conversation.list.title')}</Button>
           </div>
