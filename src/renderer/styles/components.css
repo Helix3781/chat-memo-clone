@@ -925,3 +925,66 @@
   transform: translateX(16px);
   background: #fff;
 }
+
+.cm-check { width: 18px; height: 18px; flex: none; margin: 2px 0 0; accent-color: var(--cm-accent, #4c8dff); cursor: pointer; }
+
+/* 资料库两栏布局（对齐原版「记录」页） */
+.cm-lib { display: flex; height: 100%; min-height: 0; gap: 0; }
+.cm-lib__side {
+  width: 300px; flex: none; display: flex; flex-direction: column; min-height: 0;
+  border-right: 1px solid var(--cm-border);
+}
+.cm-lib__side-search { padding: 12px 12px 6px; }
+.cm-lib__side-filter { padding: 0 12px 10px; position: relative; }
+.cm-lib__source {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; font-size: 12px;
+  border: 1px solid var(--cm-border); background: var(--cm-surface-2, rgba(255,255,255,0.05));
+  color: var(--cm-text);
+}
+.cm-lib__source-menu {
+  position: absolute; top: 32px; left: 12px; z-index: 20; min-width: 160px;
+  background: var(--cm-surface); border: 1px solid var(--cm-border);
+  border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  max-height: 320px; overflow-y: auto;
+}
+.cm-lib__source-item {
+  display: block; width: 100%; text-align: left; padding: 6px 10px; border-radius: 6px;
+  font-size: 12px; cursor: pointer; color: var(--cm-text); background: transparent; border: none;
+}
+.cm-lib__source-item:hover { background: var(--cm-surface-2, rgba(255,255,255,0.06)); }
+.cm-lib__source-item--on { color: var(--cm-accent, #6c8cff); }
+.cm-lib__side-list { flex: 1 1 auto; overflow-y: auto; padding: 0 8px 12px; }
+.cm-lib__group { margin-bottom: 10px; }
+.cm-lib__group-head {
+  font-size: 11px; color: var(--cm-text-muted); padding: 6px 8px 4px;
+}
+.cm-lib__item {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  padding: 7px 8px; border-radius: 8px; cursor: pointer; border: none;
+  background: transparent; color: var(--cm-text); font-size: 13px;
+}
+.cm-lib__item:hover { background: var(--cm-surface-2, rgba(255,255,255,0.06)); }
+.cm-lib__item--on { background: var(--cm-surface-2, rgba(255,255,255,0.10)); }
+.cm-lib__item-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-lib__item-time { flex: none; font-size: 11px; color: var(--cm-text-muted); }
+.cm-lib__main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 16px 20px; overflow: hidden; }
+.cm-lib__wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.cm-lib__toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--cm-border); }
+.cm-lib__wrap > .cm-lib { flex: 1 1 auto; min-height: 0; }
+
+/* 会话底部「在别的 AI 里接着聊」浮动按钮（对齐原版） */
+.cm-lib__continue {
+  position: sticky; bottom: 8px; display: flex; justify-content: center;
+  padding: 12px 0 4px; pointer-events: none;
+}
+.cm-lib__continue > * { pointer-events: auto; }
+.cm-lib__continue-btn {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  padding: 9px 16px; border-radius: 999px; font-size: 13px;
+  color: var(--cm-text);
+  background: var(--cm-surface-2, rgba(255,255,255,0.07));
+  border: 1px solid var(--cm-border);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.32);
+}
+.cm-lib__continue-btn:hover { background: var(--cm-surface-3, rgba(255,255,255,0.12)); }

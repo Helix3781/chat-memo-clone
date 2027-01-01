@@ -183,6 +183,32 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
         <div className="cm-section-title">{t('conversation.annotation')}</div>
         <RecallExcerpt text={truncate(detail.text, 200)} />
       </div>
+
+      <div className="cm-lib__continue">
+        <Popover trigger={
+          <button className="cm-lib__continue-btn">
+            <Icon name="brain" size={14} />
+            <Icon name="mcp" size={14} />
+            <Icon name="share" size={14} />
+            <span>{t('conversation.continue.title')}</span>
+            <Icon name="chevronRight" size={13} />
+          </button>
+        }>
+          {(close) => (
+            <div className="cm-menu" onMouseLeave={close}>
+              <div className="cm-muted" style={{ fontSize: 11, padding: '4px 10px' }}>{t('conversation.continue.desc')}</div>
+              {aiTargets.map((target) => (
+                <MenuItem
+                  key={target.key}
+                  icon="share"
+                  label={target.label + (target.detected ? '' : ' · ' + t('conversation.continue.webOnly'))}
+                  onSelect={() => { continueInAi(target); close() }}
+                />
+              ))}
+            </div>
+          )}
+        </Popover>
+      </div>
     </div>
   )
 }

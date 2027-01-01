@@ -5,9 +5,9 @@ import { useI18n } from '../hooks/useI18n'
 import { useInvoke } from '../hooks/useBridge'
 import { call } from '../lib/bridge'
 import { LibraryList } from './LibraryList'
+import { LibrarySidebar } from './LibrarySidebar'
 import { ConversationSurface } from './ConversationSurface'
 import { ConversationListDialog } from './ConversationListDialog'
-import { Tabs } from './Tabs'
 import { Icon } from './Icon'
 
 export interface LibraryTabProps {
@@ -50,23 +50,27 @@ export function LibraryTab({ onOpenSearch, openRequest, onOpenRequestHandled }: 
   }
 
   return (
-    <div className="cm-stack">
-      <div className="cm-row-between">
-        <Tabs
-          tabs={[{ value: 'list', label: t('nav.library') }, { value: 'read', label: t('conversation.title') }]}
-          value={tab}
-          onChange={(next) => setTab(next)}
+    <div className="cm-lib__wrap">
+      <div className="cm-lib__toolbar">
+        <span className="cm-muted" style={{ fontSize: 12 }}>{t('library.savedCount', { n: items.length })}</span>
+        <span className="cm-spacer" />
+        <button className="cm-btn cm-btn--sm" onClick={() => void resync()}><Icon name="refresh" size={13} />{t('library.resync.title')}</button>
+        <button className="cm-btn cm-btn--sm" onClick={onOpenSearch}><Icon name="search" size={13} /></button>
+      </div>
+      <div className="cm-lib">
+        <LibrarySidebar
+          items={items}
+          selectedId={current ? current.channelId + '/' + current.threadId : null}
+          onOpen={open}
         />
-        <div className="cm-row">
-          <button className="cm-btn cm-btn--sm" onClick={() => void resync()}><Icon name="refresh" size={13} />{t('library.resync.title')}</button>
-          <button className="cm-btn cm-btn--sm" onClick={onOpenSearch}><Icon name="search" size={13} /></button>
+        <div className="cm-lib__main">
+          {tab === 'list' ? (
+            <LibraryList items={items} onOpen={open} />
+          ) : (
+            <ConversationSurface detail={detail} loading={read.loading && Boolean(current)} onOpenList={() => setDialogOpen(true)} />
+          )}
         </div>
       </div>
-      {tab === 'list' ? (
-        <LibraryList items={items} onOpen={open} />
-      ) : (
-        <ConversationSurface detail={detail} loading={read.loading && Boolean(current)} onOpenList={() => setDialogOpen(true)} />
-      )}
       <ConversationListDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onOpen={open} />
     </div>
   )

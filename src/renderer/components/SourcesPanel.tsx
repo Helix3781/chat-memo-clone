@@ -35,6 +35,14 @@ export function SourcesPanel({ onOpenAssist }: SourcesPanelProps) {
 
   const detected = useMemo(() => list.filter((s) => s.detected), [list])
   const undetected = useMemo(() => list.filter((s) => !s.detected), [list])
+  const enabledCount = list.filter((s) => s.enabled).length
+
+  const enableAll = async (): Promise<void> => {
+    for (const item of list.filter((s) => !s.enabled)) {
+      await call((api) => api.toggleSource(item.id, true))
+    }
+    sources.reload()
+  }
 
   const toggle = async (item: SourceSettingState, enabled: boolean): Promise<void> => {
     const result = await call((api) => api.toggleSource(item.id, enabled))
@@ -62,16 +70,16 @@ export function SourcesPanel({ onOpenAssist }: SourcesPanelProps) {
             : t('sources.notDetectedHint')}
         </div>
       </div>
-      <button
-        className={'cm-switch' + (item.enabled ? ' cm-switch--on' : '')}
+      <input
+        type="checkbox"
+        className="cm-check"
+        checked={item.enabled}
         aria-label={item.label}
-        aria-pressed={item.enabled}
-        onClick={() => void toggle(item, !item.enabled)}
-      >
-        <span className="cm-switch__knob" />
-      </button>
+        onChange={() => void toggle(item, !item.enabled)}
+      />
     </div>
   )
+
 
   return (
     <div className="cm-stack" style={{ gap: 14 }}>
@@ -80,9 +88,17 @@ export function SourcesPanel({ onOpenAssist }: SourcesPanelProps) {
           <span className="cm-section-title">{t('sources.title')}</span>
           <span className="cm-muted" style={{ fontSize: 12 }}>{t('sources.desc')}</span>
         </div>
-        <Button size="sm" variant="primary" onClick={onOpenAssist}>
-          <Icon name="plus" size={13} />{t('sources.assist')}
-        </Button>
+        <div className="cm-row" style={{ gap: 8 }}>
+          <span className="cm-muted" style={{ fontSize: 12 }}>
+            {t('sources.enabledCount', { on: enabledCount, total: list.length })}
+          </span>
+          <Button size="sm" onClick={() => void enableAll()}>
+            {t('sources.enableAll')}
+          </Button>
+          <Button size="sm" variant="primary" onClick={onOpenAssist}>
+            {t('sources.assist')}
+          </Button>
+        </div>
       </div>
 
       {detected.length > 0 ? (
