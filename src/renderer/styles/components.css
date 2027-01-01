@@ -968,15 +968,15 @@
 .cm-lib__item--on { background: var(--cm-surface-2, rgba(255,255,255,0.10)); }
 .cm-lib__item-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm-lib__item-time { flex: none; font-size: 11px; color: var(--cm-text-muted); }
-.cm-lib__main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 16px 20px; overflow: hidden; }
+.cm-lib__main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 16px 20px; overflow: hidden; position: relative; }
 .cm-lib__wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .cm-lib__toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--cm-border); }
 .cm-lib__wrap > .cm-lib { flex: 1 1 auto; min-height: 0; }
 
-/* 会话底部「在别的 AI 里接着聊」浮动按钮（对齐原版） */
+/* 会话底部「在别的 AI 里接着聊」浮动按钮（对齐原版：浮在内容之上，不占布局） */
 .cm-lib__continue {
-  position: sticky; bottom: 8px; display: flex; justify-content: center;
-  padding: 12px 0 4px; pointer-events: none;
+  position: absolute; bottom: 16px; left: 0; right: 0; z-index: 5;
+  display: flex; justify-content: center; pointer-events: none;
 }
 .cm-lib__continue > * { pointer-events: auto; }
 .cm-lib__continue-btn {

@@ -181,7 +181,7 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
 
       <div className="cm-card cm-card-pad cm-stack">
         <div className="cm-section-title">{t('conversation.annotation')}</div>
-        <RecallExcerpt text={truncate(detail.text, 200)} />
+        <RecallExcerpt text={truncate(stripSystemInjection(detail.text).replace(/^(User|Assistant|用户|助手)\n?/i, '').trim(), 400)} />
       </div>
 
       <div className="cm-lib__continue">
