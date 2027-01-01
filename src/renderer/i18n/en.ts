@@ -474,6 +474,19 @@ const en = {
   /* ---- Telemetry ---- */
   'telemetry.event': 'Reported {event}',
 
+  'openviking.connected': 'Connected',
+  'openviking.disconnected': 'Disconnected',
+  'openviking.desc': 'Archive the daily memory into OpenViking after dedup: existing ones are skipped, new ones are stored.',
+  'openviking.notConfigured': '~/.openviking/ovcli.conf not found; it will work once configured.',
+  'openviking.check': 'Check duplicates',
+  'openviking.archive': 'Archive today',
+  'openviking.preview': '{total} items: {added} new, {dup} duplicates (skipped)',
+  'openviking.duplicate': 'Exists',
+  'openviking.willAdd': 'Will store',
+  'openviking.more': 'and {n} more…',
+  'openviking.result': 'Stored {written}, skipped {dup} duplicates, {failed} failed',
+  'openviking.done': 'Archived {n} (skipped {dup} duplicates)',
+
   /* ---- Source status bar ---- */
   'status.connected': '{n} AIs connected',
   'status.sourcesOffline': 'Conversation sources are offline',

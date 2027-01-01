@@ -110,6 +110,12 @@ export const ACCOUNT_CHANNELS = {
   changed: 'account:changed'
 } as const
 
+export const OPENViking_CHANNELS = {
+  status: 'openviking:status',
+  check: 'openviking:check',
+  archive: 'openviking:archive'
+} as const
+
 export const DAILY_CHANNELS = {
   memory: 'daily:memory'
 } as const
@@ -240,6 +246,7 @@ export type SourcesChannel = (typeof SOURCES_CHANNELS)[keyof typeof SOURCES_CHAN
 export type CloudSyncChannel = (typeof CLOUD_SYNC_CHANNELS)[keyof typeof CLOUD_SYNC_CHANNELS]
 export type AutoSyncChannel = (typeof AUTO_SYNC_CHANNELS)[keyof typeof AUTO_SYNC_CHANNELS]
 export type DailyChannel = (typeof DAILY_CHANNELS)[keyof typeof DAILY_CHANNELS]
+export type OpenVikingChannel = (typeof OPENViking_CHANNELS)[keyof typeof OPENViking_CHANNELS]
 export type UserEnvironmentChannel =
   (typeof USER_ENVIRONMENT_CHANNELS)[keyof typeof USER_ENVIRONMENT_CHANNELS]
 export type BrowserConnectionChannel =
@@ -289,9 +296,11 @@ export type IpcChannel =
   | CloudSyncChannel
   | AutoSyncChannel
   | DailyChannel
+  | OpenVikingChannel
 
 /** 契约中的全部通道常量组，键名与 work/ipc-contract.json 一致。 */
 export const CHANNEL_GROUPS = {
+  OPENViking_CHANNELS,
   DAILY_CHANNELS,
   AUTO_SYNC_CHANNELS,
   CLOUD_SYNC_CHANNELS,

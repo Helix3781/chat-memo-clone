@@ -10,6 +10,7 @@ import { Button } from './Button'
 import { Icon } from './Icon'
 import { CopyButton } from './CopyButton'
 import { BrowserConnectionSection } from './BrowserConnectionSection'
+import { OpenVikingSection } from './OpenVikingSection'
 
 export interface SettingsPanelProps {
   locale: UiLocale
@@ -82,6 +83,8 @@ export function SettingsPanel({ locale, onLocaleChange }: SettingsPanelProps) {
           <Badge kind="default">{t('common.disabled')}</Badge>
         </div>
       </div>
+
+      <OpenVikingSection />
 
       <BrowserConnectionSection />
 

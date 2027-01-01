@@ -620,6 +620,39 @@ export interface DailyMemory {
   markdown: string
 }
 
+/** OpenViking 归档候选（去重检查后的单条结果）。 */
+export interface OpenVikingCandidate {
+  /** 唯一键。 */
+  key: string
+  /** 归档 URI。 */
+  uri: string
+  /** 会话标题。 */
+  title: string
+  /** 渠道。 */
+  channelId: string
+  /** 正文（已剥系统注入）。 */
+  content: string
+  /** 是否已在 openviking 里存在。 */
+  duplicate: boolean
+  /** 命中的已有条目。 */
+  matched?: { uri: string; score: number }
+}
+
+/** OpenViking 归档结果统计。 */
+export interface OpenVikingArchiveResult {
+  endpoint: string
+  connected: boolean
+  /** 重复而舍弃的条数。 */
+  duplicated: number
+  /** 新增条数。 */
+  added: number
+  /** 实际写入条数。 */
+  written: number
+  /** 失败条数。 */
+  failed: number
+  error: string | null
+}
+
 /** 后台自动采集状态（对齐原版「后台每 5/15/30 分钟自适应更新」）。 */
 export interface AutoSyncState {
   /** 是否已启用后台自动采集。 */

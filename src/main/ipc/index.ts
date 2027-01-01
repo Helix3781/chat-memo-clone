@@ -25,6 +25,7 @@ import { registerSourcesHandlers } from './sources'
 import { registerCloudSyncHandlers } from './cloud-sync'
 import { registerAutoSyncHandlers } from './auto-sync'
 import { registerDailyHandlers } from './daily'
+import { registerOpenVikingHandlers } from './openviking'
 import { registeredChannels } from './registry'
 
 /**
@@ -60,6 +61,7 @@ export function registerIpc(context: AppContext): { channels: number } {
   registerCloudSyncHandlers(context)
   registerAutoSyncHandlers(context)
   registerDailyHandlers(context)
+  registerOpenVikingHandlers(context)
 
   // 变更事件转发
   bindRecallEvents(context)

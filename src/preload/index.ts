@@ -27,7 +27,8 @@ import {
   SOURCES_CHANNELS,
   CLOUD_SYNC_CHANNELS,
   AUTO_SYNC_CHANNELS,
-  DAILY_CHANNELS
+  DAILY_CHANNELS,
+  OPENViking_CHANNELS
 } from '@shared/ipc'
 
 /**
@@ -152,6 +153,9 @@ const api = {
   getLocalAgents: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.localAgents),
   getSourcesState: () => ipcRenderer.invoke(SOURCES_CHANNELS.state),
   getDailyMemory: () => ipcRenderer.invoke(DAILY_CHANNELS.memory),
+  getOpenVikingStatus: () => ipcRenderer.invoke(OPENViking_CHANNELS.status),
+  checkOpenViking: () => ipcRenderer.invoke(OPENViking_CHANNELS.check),
+  archiveToOpenViking: () => ipcRenderer.invoke(OPENViking_CHANNELS.archive),
   getAutoSyncState: () => ipcRenderer.invoke(AUTO_SYNC_CHANNELS.state),
   runAutoSync: () => ipcRenderer.invoke(AUTO_SYNC_CHANNELS.sync),
   getCloudSync: () => ipcRenderer.invoke(CLOUD_SYNC_CHANNELS.get),

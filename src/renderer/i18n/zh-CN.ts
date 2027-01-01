@@ -478,7 +478,20 @@ const zhCN = {
   'import.revealFile': '定位原文件',
 
   /* ---- 遥测 ---- */
-  'telemetry.event': '已上报 {event}'
+  'telemetry.event': '已上报 {event}',
+
+  'openviking.connected': '已连接',
+  'openviking.disconnected': '未连接',
+  'openviking.desc': '把每日记忆去重后汇入 OpenViking 存档：已存在的舍弃，没有的才存档。',
+  'openviking.notConfigured': '未检测到 ~/.openviking/ovcli.conf，配置后自动可用。',
+  'openviking.check': '检查重复',
+  'openviking.archive': '归档今日记忆',
+  'openviking.preview': '共 {total} 条：新增 {added} 条，重复 {dup} 条（将舍弃）',
+  'openviking.duplicate': '已存在',
+  'openviking.willAdd': '将存档',
+  'openviking.more': '还有 {n} 条…',
+  'openviking.result': '已存档 {written} 条，舍弃重复 {dup} 条，失败 {failed} 条',
+  'openviking.done': '已归档 {n} 条（跳过 {dup} 条重复）',
 } as const
 
 export type Messages = keyof typeof zhCN

@@ -10,6 +10,7 @@ import { ModelConnectionService } from './services/model-connection-service'
 import { McpService } from './services/mcp-service'
 import { McpRecallEngine } from './services/mcp-recall'
 import { AutoSyncService } from './services/auto-sync-service'
+import { OpenVikingService } from './services/openviking-service'
 import { UpdaterService } from './services/updater-service'
 import { AccountService } from './services/account-service'
 import { EntitlementService } from './services/entitlement-service'
@@ -51,6 +52,7 @@ function buildContext(): AppContext {
   const browser = new BrowserConnectionService()
   const model = new ModelConnectionService()
   const mcp = new McpService()
+  const openviking = new OpenVikingService()
   const autoSync = new AutoSyncService()
   // 后台自动采集：注入 library.resync，并按禁用渠道过滤（对齐原版自适应刷新）。
   autoSync.attach(() => library.resync(settings.disabledSourceIds()))
@@ -91,6 +93,7 @@ function buildContext(): AppContext {
     model,
     mcp,
     autoSync,
+    openviking,
     updater,
     account,
     entitlement,

@@ -5,6 +5,7 @@ import type { EntitlementService } from '../services/entitlement-service'
 import type { ImportService } from '../services/import-service'
 import type { LibraryService } from '../services/library-service'
 import type { McpService } from '../services/mcp-service'
+import type { OpenVikingService } from '../services/openviking-service'
 import type { AutoSyncService } from '../services/auto-sync-service'
 import type { ModelConnectionService } from '../services/model-connection-service'
 import type { RecallService } from '../services/recall-service'
@@ -22,6 +23,7 @@ export interface AppContext {
   browser: BrowserConnectionService
   model: ModelConnectionService
   autoSync: AutoSyncService
+  openviking: OpenVikingService
   mcp: McpService
   updater: UpdaterService
   account: AccountService
