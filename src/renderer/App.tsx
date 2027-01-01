@@ -18,7 +18,6 @@ import { UpdateFloatingButton } from './components/UpdateFloatingButton'
 import { SourcesPanel } from './components/SourcesPanel'
 import { InteropGuide } from './components/InteropGuide'
 import { ModelConnectionSheet } from './components/ModelConnectionSheet'
-import { BrowserConnectionSheet } from './components/BrowserConnectionSheet'
 import { SearchDialog } from './components/SearchDialog'
 import { ActivityReadingDialog } from './components/ActivityReadingDialog'
 import { ToastHost } from './components/Toast'
@@ -31,16 +30,14 @@ export type MainTab =
   | 'sources'
   | 'interop'
   | 'model'
-  | 'browser'
 
-const NAV: Array<{ tab: MainTab; icon: IconName; key: 'nav.home' | 'nav.library' | 'nav.daily' | 'nav.import' | 'nav.model' | 'nav.browser' | 'nav.localMcp' | 'nav.remoteMcp' | 'nav.interop' | 'nav.settings' | 'nav.sources' | 'nav.update' }> = [
+const NAV: Array<{ tab: MainTab; icon: IconName; key: 'nav.home' | 'nav.library' | 'nav.daily' | 'nav.import' | 'nav.model' | 'nav.localMcp' | 'nav.remoteMcp' | 'nav.interop' | 'nav.settings' | 'nav.sources' | 'nav.update' }> = [
   { tab: 'home', icon: 'home', key: 'nav.home' },
   { tab: 'library', icon: 'library', key: 'nav.library' },
   { tab: 'sources', icon: 'mcp', key: 'nav.sources' },
   { tab: 'daily', icon: 'daily', key: 'nav.daily' },
   { tab: 'interop', icon: 'interop', key: 'nav.interop' },
   { tab: 'model', icon: 'model', key: 'nav.model' },
-  { tab: 'browser', icon: 'browser', key: 'nav.browser' },
   { tab: 'settings', icon: 'settings', key: 'nav.settings' }
 ]
 
@@ -142,9 +139,6 @@ function MainWindow(): React.ReactElement {
           )}
           {tab === 'model' && (
             <ModelConnectionSheet open onClose={() => setTab('home')} />
-          )}
-          {tab === 'browser' && (
-            <BrowserConnectionSheet open onClose={() => setTab('home')} />
           )}
         </div>
       </main>

@@ -270,6 +270,9 @@ app.on('second-instance', () => {
 })
 
 app.whenReady().then(() => {
+  // 原版没有顶部菜单栏（File/Edit/View/...）：去掉 Electron 默认菜单，只保留托盘右键菜单。
+  Menu.setApplicationMenu(null)
+
   void bootstrap().catch((error) => {
     log.error('应用启动失败', error)
     app.quit()

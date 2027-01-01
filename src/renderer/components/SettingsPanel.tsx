@@ -9,6 +9,7 @@ import { Badge } from './Badge'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { CopyButton } from './CopyButton'
+import { BrowserConnectionSection } from './BrowserConnectionSection'
 
 export interface SettingsPanelProps {
   locale: UiLocale
@@ -72,6 +73,8 @@ export function SettingsPanel({ locale, onLocaleChange }: SettingsPanelProps) {
         </div>
         {state && !state.supported ? <div className="cm-muted" style={{ fontSize: 12 }}>{t('common.unknown')}</div> : null}
       </div>
+
+      <BrowserConnectionSection />
 
       <div className="cm-card cm-card-pad cm-stack" style={{ gap: 12 }}>
         <span className="cm-section-title">{t('settings.directories')}</span>
