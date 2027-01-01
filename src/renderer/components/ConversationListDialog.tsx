@@ -35,7 +35,7 @@ export function ConversationListDialog({ open, onClose, onOpen }: ConversationLi
               <Badge kind="primary">{item.channelId}</Badge>
             </div>
             <div className="cm-truncate cm-muted" style={{ fontSize: 12 }}>{truncate(item.preview, 80)}</div>
-            <div className="cm-muted" style={{ fontSize: 11 }}>{t('library.lastActive', { time: relativeTime(item.lastActiveAt, locale) })}</div>
+            <div className="cm-muted" style={{ fontSize: 12 }}>{t('library.lastActive', { time: relativeTime(item.lastActiveAt, locale) })}</div>
           </button>
         ))}
       </div>

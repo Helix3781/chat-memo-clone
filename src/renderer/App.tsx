@@ -90,7 +90,7 @@ function MainWindow(): React.ReactElement {
     <div className="cm-app">
       <aside className="cm-sidebar">
         <div className="cm-nav__brand">
-          <Icon name="brain" size={18} />
+          <span className="cm-brand-mark"><Icon name="brain" size={16} /></span>
           <span>{t('app.name')}</span>
         </div>
         <nav className="cm-nav">

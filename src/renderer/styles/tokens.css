@@ -1,115 +1,160 @@
 /**
  * 主题令牌（CSS 变量）。
  *
- * 默认浅色主视觉（`:root` 直接给浅色令牌），`[data-theme="dark"]` 保留深色覆盖。
+ * 苹果风格浅色主视觉（`:root` 直接给浅色令牌），`[data-theme="dark"]` 保留深色覆盖。
  * 组件只引用变量名，不写死颜色。
  */
 
+@font-face {
+  font-family: 'MiSans';
+  src: url('../assets/fonts/MiSansVF-8F_pE_VV.woff2') format('woff2');
+  font-weight: 150 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../assets/fonts/GeistMonoVF-jwQvN2rA.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  /* 背景与表面 */
-  --cm-bg: #f5f6f8;
+  /* 背景与表面：Apple 分组背景 + 纯白卡片 */
+  --cm-bg: #f5f5f7;
   --cm-bg-elevated: #ffffff;
   --cm-bg-raised: #ffffff;
-  --cm-bg-hover: #eceef2;
-  --cm-bg-active: #e2e6ef;
-  --cm-bg-inset: #eeeff2;
+  --cm-bg-hover: rgba(0, 0, 0, 0.04);
+  --cm-bg-active: rgba(0, 0, 0, 0.075);
+  --cm-bg-inset: #f5f5f7;
+  --cm-surface: #ffffff;
+  --cm-surface-2: #f5f5f7;
+  --cm-surface-3: #ebebf0;
+  --cm-accent: #0071e3;
 
-  /* 文本 */
-  --cm-text: #1b1f27;
-  --cm-text-secondary: #4c5464;
-  --cm-text-muted: #7d8696;
+  /* 文本：Apple 标签色阶 */
+  --cm-text: #1d1d1f;
+  --cm-text-secondary: #6e6e73;
+  --cm-text-muted: #86868b;
   --cm-text-inverse: #ffffff;
 
-  /* 边框与分割 */
-  --cm-border: #dfe2e8;
-  --cm-border-strong: #c6ccd6;
-  --cm-border-subtle: #eceff3;
+  /* 边框与分割：发丝线 */
+  --cm-border: rgba(0, 0, 0, 0.08);
+  --cm-border-strong: rgba(0, 0, 0, 0.14);
+  --cm-border-subtle: rgba(0, 0, 0, 0.05);
 
-  /* 主色 */
-  --cm-primary: #3f5ee0;
-  --cm-primary-hover: #3450c4;
-  --cm-primary-soft: rgba(63, 94, 224, 0.1);
-  --cm-primary-border: rgba(63, 94, 224, 0.35);
+  /* 主色：Apple 系统蓝 */
+  --cm-primary: #0071e3;
+  --cm-primary-hover: #0077ed;
+  --cm-primary-soft: rgba(0, 113, 227, 0.09);
+  --cm-primary-border: rgba(0, 113, 227, 0.22);
 
-  /* 语义色 */
-  --cm-success: #1f9d66;
-  --cm-success-soft: rgba(31, 157, 102, 0.12);
-  --cm-warning: #b4791a;
-  --cm-warning-soft: rgba(180, 121, 26, 0.12);
-  --cm-danger: #d93f3f;
-  --cm-danger-soft: rgba(217, 63, 63, 0.12);
-  --cm-info: #1e8f9c;
-  --cm-info-soft: rgba(30, 143, 156, 0.12);
+  /* 语义色：Apple 系统色（文字取高对比度变体） */
+  --cm-success: #248a3d;
+  --cm-success-soft: rgba(52, 199, 89, 0.13);
+  --cm-warning: #b25e00;
+  --cm-warning-soft: rgba(255, 159, 10, 0.14);
+  --cm-danger: #d92d20;
+  --cm-danger-soft: rgba(255, 59, 48, 0.11);
+  --cm-info: #0071e3;
+  --cm-info-soft: rgba(0, 113, 227, 0.09);
 
   /* 消息气泡 */
-  --cm-bubble-user-bg: #eef1fb;
-  --cm-bubble-user-border: #d5dcf2;
+  --cm-bubble-user-bg: #eaf2ff;
+  --cm-bubble-user-border: #d6e7ff;
   --cm-bubble-assistant-bg: #ffffff;
-  --cm-bubble-assistant-border: #e2e5ec;
+  --cm-bubble-assistant-border: rgba(0, 0, 0, 0.07);
 
-  /* 阴影与浮层 */
-  --cm-shadow-sm: 0 1px 2px rgba(18, 22, 34, 0.08);
-  --cm-shadow-md: 0 6px 18px rgba(18, 22, 34, 0.1);
-  --cm-shadow-lg: 0 18px 48px rgba(18, 22, 34, 0.16);
+  /* 阴影与浮层：低密度多层柔光 */
+  --cm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --cm-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --cm-shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06);
 
-  /* 尺寸、字体、动效 */
-  --cm-radius-sm: 6px;
-  --cm-radius: 10px;
-  --cm-radius-lg: 14px;
-  --cm-sidebar-width: 232px;
+  /* 圆角体系（对齐参考产品精确值） */
+  --cm-radius-tiny: 3px;
+  --cm-radius-sm: 5px;
+  --cm-radius: 8px;
+  --cm-radius-md: 10px;
+  --cm-radius-lg: 12px;
+  --cm-radius-pill: 999px;
+  --cm-radius-bubble-user: 16px 16px 4px;
+  --cm-radius-bubble-agent: 16px 4px 16px;
+
+  /* 尺寸 */
+  --cm-sidebar-width: 224px;
   --cm-tray-width: 320px;
-  --cm-font-ui: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --cm-font-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'Courier New', monospace;
-  --cm-transition-fast: 120ms ease;
-  --cm-transition: 200ms ease;
-  --cm-source-1: #6d8bff;
-  --cm-source-2: #3ecf8e;
-  --cm-source-3: #f2b54b;
+
+  /* 字体 */
+  --cm-font-ui: "MiSans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --cm-font-mono: "Geist Mono", "MiSans", "PingFang SC", "Microsoft YaHei", ui-monospace, "SF Mono", monospace;
+
+  /* 动效：明确属性，禁止 transition: all */
+  --cm-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --cm-transition-fast: 0.12s var(--cm-ease);
+  --cm-transition: 0.12s var(--cm-ease);
+  --cm-transition-hover: 0.15s var(--cm-ease);
+
+  --cm-source-1: #0071e3;
+  --cm-source-2: #34c759;
+  --cm-source-3: #ff9f0a;
 }
 
 [data-theme='dark'] {
-    --cm-bg: #0f1115;
-  --cm-bg-elevated: #161a21;
-  --cm-bg-raised: #1d222b;
-  --cm-bg-hover: #232936;
-  --cm-bg-active: #2b3240;
-  --cm-bg-inset: #0b0d11;
-  --cm-text: #e8ebf2;
-  --cm-text-secondary: #a6adbb;
-  --cm-text-muted: #6f7887;
-  --cm-text-inverse: #10131a;
-  --cm-border: #2a303b;
-  --cm-border-strong: #3a4250;
-  --cm-border-subtle: #1e232b;
-  --cm-primary: #6d8bff;
-  --cm-primary-hover: #84a0ff;
-  --cm-primary-soft: rgba(109, 139, 255, 0.14);
-  --cm-primary-border: rgba(109, 139, 255, 0.42);
-  --cm-success: #3ecf8e;
-  --cm-success-soft: rgba(62, 207, 142, 0.14);
-  --cm-warning: #f2b54b;
-  --cm-warning-soft: rgba(242, 181, 75, 0.14);
-  --cm-danger: #ff6b6b;
-  --cm-danger-soft: rgba(255, 107, 107, 0.14);
-  --cm-info: #48c7d8;
-  --cm-info-soft: rgba(72, 199, 216, 0.14);
-  --cm-bubble-user-bg: #2b344a;
-  --cm-bubble-user-border: #3c4663;
-  --cm-bubble-assistant-bg: #1b2029;
-  --cm-bubble-assistant-border: #2a303b;
-  --cm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --cm-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
-  --cm-shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
-  --cm-radius-sm: 6px;
-  --cm-radius: 10px;
-  --cm-radius-lg: 14px;
-  --cm-sidebar-width: 232px;
+  --cm-bg: #141416;
+  --cm-bg-elevated: #1c1c1e;
+  --cm-bg-raised: #242426;
+  --cm-bg-hover: rgba(255, 255, 255, 0.06);
+  --cm-bg-active: rgba(255, 255, 255, 0.1);
+  --cm-bg-inset: #2c2c2e;
+  --cm-surface: #1c1c1e;
+  --cm-surface-2: #2c2c2e;
+  --cm-surface-3: #3a3a3c;
+  --cm-accent: #0a84ff;
+  --cm-text: #f5f5f7;
+  --cm-text-secondary: #a1a1a6;
+  --cm-text-muted: #86868b;
+  --cm-text-inverse: #141416;
+  --cm-border: rgba(255, 255, 255, 0.1);
+  --cm-border-strong: rgba(255, 255, 255, 0.18);
+  --cm-border-subtle: rgba(255, 255, 255, 0.06);
+  --cm-primary: #0a84ff;
+  --cm-primary-hover: #409cff;
+  --cm-primary-soft: rgba(10, 132, 255, 0.16);
+  --cm-primary-border: rgba(10, 132, 255, 0.36);
+  --cm-success: #30d158;
+  --cm-success-soft: rgba(48, 209, 88, 0.16);
+  --cm-warning: #ff9f0a;
+  --cm-warning-soft: rgba(255, 159, 10, 0.16);
+  --cm-danger: #ff453a;
+  --cm-danger-soft: rgba(255, 69, 58, 0.16);
+  --cm-info: #64d2ff;
+  --cm-info-soft: rgba(100, 210, 255, 0.16);
+  --cm-bubble-user-bg: #2c3548;
+  --cm-bubble-user-border: #3d4a63;
+  --cm-bubble-assistant-bg: #242426;
+  --cm-bubble-assistant-border: rgba(255, 255, 255, 0.1);
+  --cm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --cm-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --cm-shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.6);
+  --cm-radius-tiny: 3px;
+  --cm-radius-sm: 5px;
+  --cm-radius: 8px;
+  --cm-radius-md: 10px;
+  --cm-radius-lg: 12px;
+  --cm-radius-pill: 999px;
+  --cm-radius-bubble-user: 16px 16px 4px;
+  --cm-radius-bubble-agent: 16px 4px 16px;
+  --cm-sidebar-width: 224px;
   --cm-tray-width: 320px;
-  --cm-font-ui: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --cm-font-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'Courier New', monospace;
-  --cm-transition-fast: 120ms ease;
-  --cm-transition: 200ms ease;
-  --cm-source-1: #6d8bff;
-  --cm-source-2: #3ecf8e;
-  --cm-source-3: #f2b54b;
+  --cm-font-ui: "MiSans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --cm-font-mono: "Geist Mono", "MiSans", "PingFang SC", "Microsoft YaHei", ui-monospace, "SF Mono", monospace;
+  --cm-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --cm-transition-fast: 0.12s var(--cm-ease);
+  --cm-transition: 0.12s var(--cm-ease);
+  --cm-transition-hover: 0.15s var(--cm-ease);
+  --cm-source-1: #0a84ff;
+  --cm-source-2: #30d158;
+  --cm-source-3: #ff9f0a;
 }

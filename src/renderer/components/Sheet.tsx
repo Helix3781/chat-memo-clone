@@ -17,21 +17,14 @@ export function Sheet({ open, title, children, footer, width = 460, onClose }: S
   return (
     <OverlayPortal onEscape={onClose}>
       <div
-        style={{ position: 'fixed', inset: 0, zIndex: 900, display: 'flex', justifyContent: 'flex-end', background: 'rgba(6,8,12,0.55)' }}
+        className="cm-sheet-backdrop"
         onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}
       >
         <aside
           role="dialog"
           aria-modal="true"
-          style={{
-            width: 'min(' + width + 'px, 96vw)',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            background: 'var(--cm-bg-elevated)',
-            borderLeft: '1px solid var(--cm-border-strong)',
-            boxShadow: 'var(--cm-shadow-lg)'
-          }}
+          className="cm-sheet-panel"
+          style={{ width: 'min(' + width + 'px, 96vw)' }}
         >
           <header className="cm-overlay__header">
             <span className="cm-overlay__title">{title}</span>

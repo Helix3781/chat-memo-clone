@@ -112,7 +112,7 @@ export function ModelConnectionSheet({ open, onClose }: ModelConnectionSheetProp
                 onClick={() => setProvider(item.id)}
               >
                 <span style={{ fontWeight: 600, fontSize: 13 }}>{item.label}</span>
-                <span className="cm-muted" style={{ fontSize: 11 }}>{item.endpointHint}</span>
+                <span className="cm-muted" style={{ fontSize: 12 }}>{item.endpointHint}</span>
               </button>
             ))}
           </div>

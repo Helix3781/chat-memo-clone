@@ -49,7 +49,7 @@ export function RecentActivityList({ items, onSelect, onViewAll }: RecentActivit
               <div className="cm-truncate cm-muted" style={{ fontSize: 12 }}>
                 {truncate(stripSystemInjection(item.excerpt).replace(/^(User|Assistant|用户|助手)\n?/i, '').trim(), 80)}
               </div>
-              <div className="cm-muted" style={{ fontSize: 11 }}>{item.time}</div>
+              <div className="cm-muted" style={{ fontSize: 12 }}>{item.time}</div>
             </button>
           ))}
         </div>

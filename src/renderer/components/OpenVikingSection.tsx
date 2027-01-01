@@ -53,7 +53,7 @@ export function OpenVikingSection() {
             {info?.connected ? t('openviking.connected') : t('openviking.disconnected')}
           </Badge>
         </div>
-        {info?.endpoint ? <span className="cm-mono cm-muted" style={{ fontSize: 11 }}>{info.endpoint}</span> : null}
+        {info?.endpoint ? <span className="cm-mono cm-muted" style={{ fontSize: 12 }}>{info.endpoint}</span> : null}
       </div>
 
       <div className="cm-muted" style={{ fontSize: 12 }}>{t('openviking.desc')}</div>
@@ -89,7 +89,7 @@ export function OpenVikingSection() {
                 </div>
               ))}
               {preview.length > 8 ? (
-                <span className="cm-muted" style={{ fontSize: 11 }}>{t('openviking.more', { n: preview.length - 8 })}</span>
+                <span className="cm-muted" style={{ fontSize: 12 }}>{t('openviking.more', { n: preview.length - 8 })}</span>
               ) : null}
             </div>
           ) : null}

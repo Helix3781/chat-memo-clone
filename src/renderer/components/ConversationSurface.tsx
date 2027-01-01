@@ -130,7 +130,7 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
             <Popover trigger={<Button size="sm" variant="primary"><Icon name="share" size={13} />{t('conversation.continue.title')}</Button>}>
               {(close) => (
                 <div className="cm-menu" onMouseLeave={close}>
-                  <div className="cm-muted" style={{ fontSize: 11, padding: '4px 10px' }}>{t('conversation.continue.desc')}</div>
+                  <div className="cm-muted" style={{ fontSize: 12, padding: '4px 10px' }}>{t('conversation.continue.desc')}</div>
                   {aiTargets.map((target) => (
                     <MenuItem key={target.key} icon="share" label={target.label + (target.detected ? '' : ' · ' + t('conversation.continue.webOnly'))} onSelect={() => { continueInAi({ label: target.label, webUrl: target.webUrl, isCli: target.isCli }); close() }} />
                   ))}
@@ -189,7 +189,7 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
         }>
           {(close) => (
             <div className="cm-menu" onMouseLeave={close}>
-              <div className="cm-muted" style={{ fontSize: 11, padding: '4px 10px' }}>{t('conversation.continue.desc')}</div>
+              <div className="cm-muted" style={{ fontSize: 12, padding: '4px 10px' }}>{t('conversation.continue.desc')}</div>
               {aiTargets.map((target) => (
                 <MenuItem
                   key={target.key}

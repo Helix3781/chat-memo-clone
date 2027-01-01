@@ -95,7 +95,7 @@ export function InteropGuide({ onOpenLocalMcp }: InteropGuideProps) {
                 <span style={{ fontWeight: 600, fontSize: 13 }}>{grant.clientName}</span>
                 <Button size="sm" onClick={() => void call((api) => api.revokeRemoteMcpGrant(grant.grantId))}>{t('interop.revoke')}</Button>
               </div>
-              <div className="cm-muted" style={{ fontSize: 11 }}>{grant.expiresAt ?? t('common.unknown')}</div>
+              <div className="cm-muted" style={{ fontSize: 12 }}>{grant.expiresAt ?? t('common.unknown')}</div>
             </div>
           ))}
           {(remoteState?.grants ?? []).length === 0 ? <div className="cm-muted">{t('common.none')}</div> : null}
@@ -107,7 +107,7 @@ export function InteropGuide({ onOpenLocalMcp }: InteropGuideProps) {
                 <span style={{ fontWeight: 600, fontSize: 13 }}>{token.label}</span>
                 <Button size="sm" variant="danger" onClick={() => void call((api) => api.revokeRemoteMcpToken(token.tokenId))}>{t('interop.revoke')}</Button>
               </div>
-              <div className="cm-muted" style={{ fontSize: 11 }}>{token.expiresAt ?? t('common.unknown')}</div>
+              <div className="cm-muted" style={{ fontSize: 12 }}>{token.expiresAt ?? t('common.unknown')}</div>
             </div>
           ))}
           {(remoteState?.tokens ?? []).length === 0 ? <div className="cm-muted">{t('common.none')}</div> : null}

@@ -49,10 +49,10 @@ export function TrayApp({ onOpenConversation }: TrayAppProps) {
               >
                 <div className="cm-row-between">
                   <span className="cm-truncate" style={{ fontWeight: 600, fontSize: 12.5 }}>{truncate(item.title, 30)}</span>
-                  <span className="cm-muted" style={{ fontSize: 10 }}>{item.channelId}</span>
+                  <span className="cm-muted" style={{ fontSize: 12 }}>{item.channelId}</span>
                 </div>
-                <div className="cm-truncate cm-muted" style={{ fontSize: 11 }}>{truncate(item.preview, 50)}</div>
-                <div className="cm-muted" style={{ fontSize: 10 }}>{relativeTime(item.lastActiveAt, locale)}</div>
+                <div className="cm-truncate cm-muted" style={{ fontSize: 12 }}>{truncate(item.preview, 50)}</div>
+                <div className="cm-muted" style={{ fontSize: 12 }}>{relativeTime(item.lastActiveAt, locale)}</div>
               </button>
             ))}
           </div>

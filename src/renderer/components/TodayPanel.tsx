@@ -70,7 +70,7 @@ export function TodayPanel({
               ))}
             </div>
           </div>
-          <div className="cm-muted" style={{ fontSize: 11 }}>
+          <div className="cm-muted" style={{ fontSize: 12 }}>
             {todayMessages === 0
               ? t('home.today.noNewMessages')
               : `${t('home.today.vsYesterday', { delta: deltaText })} · ${t(deltaKey as never)} · ${t('home.today.newConversations', { n: todayConversations })}`}
@@ -89,22 +89,22 @@ export function TodayPanel({
           <div className="cm-row" style={{ gap: 6, alignItems: 'center' }}>
             {interopIcons.slice(0, 4).map((icon, index) => (
               <span key={icon.key} className="cm-row" style={{ gap: 6 }}>
-                {index > 0 ? <span className="cm-muted" style={{ fontSize: 11 }}>—</span> : null}
+                {index > 0 ? <span className="cm-muted" style={{ fontSize: 12 }}>—</span> : null}
                 <span className="cm-interop__icon" title={icon.label}>
                   <Icon name="brain" size={14} />
                 </span>
               </span>
             ))}
             {interopIcons.length > 4 ? (
-              <span className="cm-muted" style={{ fontSize: 11 }}>+{interopIcons.length - 4}</span>
+              <span className="cm-muted" style={{ fontSize: 12 }}>+{interopIcons.length - 4}</span>
             ) : null}
             <span className="cm-spacer" />
             <button className="cm-btn cm-btn--sm cm-btn--ghost" onClick={onOpenInterop}>
               {t('home.today.seeEffect')}<Icon name="chevronRight" size={12} />
             </button>
           </div>
-          <div className="cm-muted" style={{ fontSize: 11 }}>{t('home.today.interopDesc')}</div>
-          <div className="cm-muted" style={{ fontSize: 11 }}>{t('home.today.totalMessages')}：{totalMessages}</div>
+          <div className="cm-muted" style={{ fontSize: 12 }}>{t('home.today.interopDesc')}</div>
+          <div className="cm-muted" style={{ fontSize: 12 }}>{t('home.today.totalMessages')}：{totalMessages}</div>
         </div>
       </div>
     </div>

@@ -88,22 +88,22 @@ export function LibraryList({ items, onOpen }: LibraryListProps) {
               {filtered.map((item) => {
                 const id = keyOf(item)
                 return (
-                  <div key={id} className="cm-card" style={{ padding: 12 }}>
+                  <div key={id} className="cm-lib__card">
                     <div className="cm-row-between">
                       <label className="cm-row" style={{ gap: 8, minWidth: 0 }}>
-                        <input type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)} />
-                        <span className="cm-truncate" style={{ fontWeight: 600, fontSize: 13 }}>{truncate(item.title, 60)}</span>
+                        <input type="checkbox" className="cm-check" checked={selected.has(id)} onChange={() => toggle(id)} />
+                        <span className="cm-truncate cm-lib__card-title">{truncate(item.title, 60)}</span>
                       </label>
                       <Badge kind="primary">{item.channelId}</Badge>
                     </div>
-                    <div className="cm-truncate cm-muted" style={{ fontSize: 12, marginTop: 4 }}>{truncate(item.preview, 100)}</div>
-                    <div className="cm-row" style={{ gap: 10, marginTop: 6, fontSize: 11, color: 'var(--cm-text-muted)' }}>
+                    <div className="cm-truncate cm-muted" style={{ fontSize: 12.5, marginTop: 6 }}>{truncate(item.preview, 100)}</div>
+                    <div className="cm-lib__card-meta">
                       <span>{t('library.messages', { n: item.messageCount })}</span>
                       <span>{t('library.size', { bytes: formatBytes(item.byteSize) })}</span>
                       <span>{t('library.lastActive', { time: relativeTime(item.lastActiveAt, locale) })}</span>
                     </div>
-                    <div className="cm-row" style={{ marginTop: 8 }}>
-                      <Button size="sm" variant="primary" onClick={() => onOpen(item)}>{t('library.openDetail')}</Button>
+                    <div className="cm-lib__card-actions">
+                      <Button size="sm" variant="primary" className="cm-btn--tinted" onClick={() => onOpen(item)}>{t('library.openDetail')}</Button>
                       <Button size="sm" onClick={() => void call((api) => api.markPresented(item.channelId, item.threadId))}>{t('library.preview')}</Button>
                     </div>
                   </div>
