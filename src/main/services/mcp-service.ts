@@ -10,7 +10,7 @@ import {
   MCP_SERVER_VERSION,
   LOCAL_MCP_PORT
 } from './mcp-library'
-import type { McpLibraryAdapter } from './mcp-library'
+import type { McpLibraryAdapter, RecallInput, ListConversationsInput } from './mcp-library'
 import type { LocalMcpState, McpClientConfig } from '@shared/types'
 
 const log = createLogger('mcp')
@@ -48,22 +48,10 @@ export class McpService {
   constructor() {
     this.events.setMaxListeners(16)
     this.tools.set('recall', async (input: Record<string, unknown>) =>
-      this.requireLibrary().recall({
-        query: String(input.query ?? ''),
-        limit: typeof input.limit === 'number' ? input.limit : undefined,
-        sources: Array.isArray(input.sources)
-          ? input.sources.filter((s): s is string => typeof s === 'string')
-          : undefined
-      })
+      this.requireLibrary().recall(toRecallInput(input))
     )
     this.tools.set('list_conversations', async (input: Record<string, unknown>) =>
-      this.requireLibrary().listConversations({
-        limit: typeof input.limit === 'number' ? input.limit : undefined,
-        offset: typeof input.offset === 'number' ? input.offset : undefined,
-        sources: Array.isArray(input.sources)
-          ? input.sources.filter((s): s is string => typeof s === 'string')
-          : undefined
-      })
+      this.requireLibrary().listConversations(toListInput(input))
     )
   }
 
@@ -281,5 +269,32 @@ export class McpService {
         return fail(-32601, `未实现的方法：${method}`)
       }
     }
+  }
+}
+
+/** 宽松解析 recall 入参（对齐原版 RemoteRecallArgsSchema）。 */
+function toRecallInput(input: Record<string, unknown>): RecallInput {
+  return {
+    query: String(input.query ?? '').trim(),
+    alternatives: Array.isArray(input.alternatives)
+      ? input.alternatives.filter((v): v is string => typeof v === 'string').slice(0, 8)
+      : undefined,
+    from: typeof input.from === 'string' ? input.from : undefined,
+    to: typeof input.to === 'string' ? input.to : undefined,
+    sources: Array.isArray(input.sources)
+      ? input.sources.filter((v): v is string => typeof v === 'string')
+      : undefined,
+    process_id: typeof input.process_id === 'string' ? input.process_id : undefined
+  }
+}
+
+/** 宽松解析 list_conversations 入参。 */
+function toListInput(input: Record<string, unknown>): ListConversationsInput {
+  return {
+    from: typeof input.from === 'string' ? input.from : undefined,
+    to: typeof input.to === 'string' ? input.to : undefined,
+    sources: Array.isArray(input.sources)
+      ? input.sources.filter((v): v is string => typeof v === 'string')
+      : undefined
   }
 }

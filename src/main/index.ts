@@ -8,6 +8,7 @@ import { ImportService } from './services/import-service'
 import { BrowserConnectionService } from './services/browser-connection-service'
 import { ModelConnectionService } from './services/model-connection-service'
 import { McpService } from './services/mcp-service'
+import { McpRecallEngine } from './services/mcp-recall'
 import { UpdaterService } from './services/updater-service'
 import { AccountService } from './services/account-service'
 import { EntitlementService } from './services/entitlement-service'
@@ -18,7 +19,6 @@ import { ensureDataDirs } from './util/paths'
 import { ALL_CHANNELS } from '@shared/ipc'
 import type { AppContext } from './ipc/context'
 
-type ChannelIdT = Parameters<LibraryService['presented']>[0]
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const log = createLogger('main')
@@ -49,27 +49,25 @@ function buildContext(): AppContext {
   const model = new ModelConnectionService()
   const mcp = new McpService()
   // MCP 工具从资料库读取数据（recall / list_conversations）
+  // MCP 工具从资料库读取数据（recall / list_conversations，对齐原版契约）
+  const mcpRecall = new McpRecallEngine(database)
   mcp.attachLibrary({
     async recall(input) {
-      const firstSource = Array.isArray(input.sources)
-        ? input.sources.find((s): s is ChannelIdT => typeof s === 'string' && s.length > 0)
-        : undefined
-      return library.search({
-        query: String(input.query ?? ''),
-        limit: typeof input.limit === 'number' ? input.limit : 10,
-        channelId: firstSource
-      })
+      const result = mcpRecall.recall(input)
+      // 原版输出：<chat_memo_metadata>process_id</chat_memo_metadata> + 原文片段与出处
+      const metadata = `<chat_memo_metadata> process_id: ${result.processId}（Chat Memo 为当前对话窗口签发的固定值；后续每次调用 recall 都必须原样传回，即使更换 query 也不得更换） </chat_memo_metadata>`
+      const body = result.excerpts.length
+        ? result.excerpts
+            .map(
+              (e) =>
+                `【${e.role === 'user' ? '用户' : 'AI'}】${e.text}\n出处：${e.conversationId.title}（${e.conversationId.channelId} · ${e.conversationId.threadId}）· ${e.timestamp}`
+            )
+            .join('\n\n')
+        : '（当前可查询范围内没有找到相关内容）'
+      return `${metadata}\n${body}`
     },
     async listConversations(input) {
-      const firstSource = Array.isArray(input.sources)
-        ? input.sources.find((s): s is ChannelIdT => typeof s === 'string' && s.length > 0)
-        : undefined
-      const items = library.list({
-        limit: typeof input.limit === 'number' ? input.limit : 20,
-        offset: typeof input.offset === 'number' ? input.offset : 0,
-        channelId: firstSource
-      })
-      return { conversations: items }
+      return mcpRecall.listConversations(input)
     }
   })
   const updater = new UpdaterService(app.getVersion())
