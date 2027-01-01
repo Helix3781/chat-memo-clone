@@ -22,6 +22,7 @@ import { registerSupportHandlers } from './support'
 import { registerCheckoutHandlers } from './checkout'
 import { registerProHandlers } from './pro'
 import { registerSourcesHandlers } from './sources'
+import { registerCloudSyncHandlers } from './cloud-sync'
 import { registeredChannels } from './registry'
 
 /**
@@ -54,6 +55,7 @@ export function registerIpc(context: AppContext): { channels: number } {
   registerCheckoutHandlers(context)
   registerProHandlers(context)
   registerSourcesHandlers(context)
+  registerCloudSyncHandlers(context)
 
   // 变更事件转发
   bindRecallEvents(context)

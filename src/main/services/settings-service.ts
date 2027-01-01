@@ -35,6 +35,8 @@ interface SettingsRecord {
   firstOpenAt: string | null
   /** 被用户关闭的采集渠道 id 列表。 */
   disabledSources: string[]
+  /** 跨设备云同步开关（本地闭环：无服务端，仅记录偏好）。 */
+  cloudSync: boolean
 }
 
 /**
@@ -50,7 +52,8 @@ export class SettingsService {
     onboardingDismissed: false,
     interopGuideDismissed: false,
     firstOpenAt: null,
-    disabledSources: []
+    disabledSources: [],
+    cloudSync: false
   }
   /** 平台上报的开机自启状态。 */
   private startupEnabled = false
@@ -232,6 +235,18 @@ export class SettingsService {
   /* ---------------------------------------------------------------- *
    * 互通引导
    * ---------------------------------------------------------------- */
+
+  /** 跨设备云同步开关状态。 */
+  cloudSync(): { enabled: boolean; supported: boolean } {
+    return { enabled: this.record.cloudSync === true, supported: false }
+  }
+
+  async setCloudSync(enabled: boolean): Promise<{ enabled: boolean; supported: boolean }> {
+    this.record.cloudSync = Boolean(enabled)
+    await this.persist()
+    this.emit('cloud-sync', this.cloudSync())
+    return this.cloudSync()
+  }
 
   /** 关闭采集的渠道 id 列表。 */
   disabledSourceIds(): string[] {

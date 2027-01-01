@@ -234,7 +234,10 @@ const zhCN = {
   'settings.language': '界面语言',
   'settings.language.zh-CN': '简体中文',
   'settings.language.en': 'English',
-  'settings.appearance': '外观',
+    'settings.cloudSync': '跨设备云同步',
+  'settings.cloudSync.desc': '在多台设备间同步对话记录。当前版本为本地版，暂不支持云端。',
+  'settings.cloudSync.local': '本地版暂未开放',
+'settings.appearance': '外观',
   'settings.appearance.system': '跟随系统',
   'settings.appearance.light': '浅色',
   'settings.appearance.dark': '深色',
@@ -439,6 +442,11 @@ const zhCN = {
   'browser.unlink': '解绑',
   'browser.retry': '重试',
   'browser.cancel': '取消',
+
+  'status.connected': '{n} 个 AI 已接入',
+  'status.sourcesOffline': '对话源已离线，请检查',
+  'status.sourcesPartiallyOffline': '部分对话源已离线，请检查',
+  'status.offlineSource': '{name} 已离线',
 
   /* ---- 导入 / 导出 ---- */
   'import.title': '导入 / 导出',

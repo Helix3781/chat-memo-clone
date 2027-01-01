@@ -236,7 +236,10 @@ const en = {
   'settings.language': 'Interface language',
   'settings.language.zh-CN': '简体中文',
   'settings.language.en': 'English',
-  'settings.appearance': 'Appearance',
+    'settings.cloudSync': 'Cross-device sync',
+  'settings.cloudSync.desc': 'Sync conversations across devices. This build is local-only for now.',
+  'settings.cloudSync.local': 'Not available in the local build',
+'settings.appearance': 'Appearance',
   'settings.appearance.system': 'Follow system',
   'settings.appearance.light': 'Light',
   'settings.appearance.dark': 'Dark',
@@ -462,7 +465,13 @@ const en = {
   'import.revealFile': 'Reveal original file',
 
   /* ---- Telemetry ---- */
-  'telemetry.event': 'Reported {event}'
+  'telemetry.event': 'Reported {event}',
+
+  /* ---- Source status bar ---- */
+  'status.connected': '{n} AIs connected',
+  'status.sourcesOffline': 'Conversation sources are offline',
+  'status.sourcesPartiallyOffline': 'Some conversation sources are offline',
+  'status.offlineSource': '{name} is offline'
 } satisfies Record<Messages, string>
 
 export default en

@@ -13,12 +13,16 @@ export function registerSourcesHandlers(context: AppContext): void {
     const stats = new Map(context.library.channelTodayStats().map((s) => [s.channelId, s]))
     return listSources().map((s) => {
       const st = stats.get(s.id)
+      const isDetected = detected.get(s.id) ?? false
+      const isEnabled = !disabled.has(s.id)
       return {
         id: s.id,
         label: s.label,
         method: s.method as IngestMethod,
-        enabled: !disabled.has(s.id),
-        detected: detected.get(s.id) ?? false,
+        enabled: isEnabled,
+        detected: isDetected,
+        // 离线：用户已开启采集，但本机读不到该渠道的数据目录。
+        offline: isEnabled && !isDetected,
         todayMessages: st?.messages ?? 0,
         todayConversations: st?.conversations ?? 0
       }

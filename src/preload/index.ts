@@ -24,7 +24,8 @@ import {
   UI_LOCALE_CHANNELS,
   UPDATER_CHANNELS,
   USER_ENVIRONMENT_CHANNELS,
-  SOURCES_CHANNELS
+  SOURCES_CHANNELS,
+  CLOUD_SYNC_CHANNELS
 } from '@shared/ipc'
 
 /**
@@ -148,6 +149,8 @@ const api = {
   getUserEnvironmentSnapshot: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.snapshot),
   getLocalAgents: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.localAgents),
   getSourcesState: () => ipcRenderer.invoke(SOURCES_CHANNELS.state),
+  getCloudSync: () => ipcRenderer.invoke(CLOUD_SYNC_CHANNELS.get),
+  setCloudSync: (enabled: boolean) => ipcRenderer.invoke(CLOUD_SYNC_CHANNELS.set, enabled),
   toggleSource: (id: string, enabled: boolean) => ipcRenderer.invoke(SOURCES_CHANNELS.toggle, id, enabled),
 
   // ---- 更新 ----

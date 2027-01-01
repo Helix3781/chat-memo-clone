@@ -74,6 +74,15 @@ export function SettingsPanel({ locale, onLocaleChange }: SettingsPanelProps) {
         {state && !state.supported ? <div className="cm-muted" style={{ fontSize: 12 }}>{t('common.unknown')}</div> : null}
       </div>
 
+      <div className="cm-card cm-card-pad cm-stack" style={{ gap: 10 }}>
+        <span className="cm-section-title">{t('settings.cloudSync')}</span>
+        <div className="cm-muted" style={{ fontSize: 12 }}>{t('settings.cloudSync.desc')}</div>
+        <div className="cm-row-between">
+          <span className="cm-muted" style={{ fontSize: 12 }}>{t('settings.cloudSync.local')}</span>
+          <Badge kind="default">{t('common.disabled')}</Badge>
+        </div>
+      </div>
+
       <BrowserConnectionSection />
 
       <div className="cm-card cm-card-pad cm-stack" style={{ gap: 12 }}>

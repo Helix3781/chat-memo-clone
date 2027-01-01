@@ -21,6 +21,7 @@ import { ModelConnectionSheet } from './components/ModelConnectionSheet'
 import { SearchDialog } from './components/SearchDialog'
 import { ActivityReadingDialog } from './components/ActivityReadingDialog'
 import { ToastHost } from './components/Toast'
+import { SourceStatusBar } from './components/SourceStatusBar'
 
 export type MainTab =
   | 'home'
@@ -118,6 +119,7 @@ function MainWindow(): React.ReactElement {
       </aside>
 
       <main className="cm-content">
+        <SourceStatusBar />
         <div className="cm-content-scroll">
           {tab === 'home' && (
             <HomeTab onSearch={() => setSearchOpen(true)} onOpenConversation={openConversation} onOpenActivity={openActivity} />

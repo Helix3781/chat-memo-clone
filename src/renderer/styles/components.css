@@ -998,3 +998,17 @@
 }
 .cm-import__drop:hover { border-color: var(--cm-primary); }
 .cm-import__drop--on { border-color: var(--cm-primary); background: var(--cm-primary-soft); }
+
+/* 顶部对话源状态条（对齐原版） */
+.cm-statusbar {
+  display: flex; align-items: center; gap: 6px; flex: none;
+  padding: 8px 20px; font-size: 12px;
+  border-bottom: 1px solid var(--cm-border);
+  background: var(--cm-bg-elevated);
+  color: var(--cm-text-secondary);
+}
+.cm-statusbar__dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--cm-success); }
+.cm-statusbar--partial .cm-statusbar__dot { background: var(--cm-warning); }
+.cm-statusbar--offline .cm-statusbar__dot { background: var(--cm-danger); }
+.cm-statusbar__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-statusbar__icon { flex: none; opacity: 0.6; }

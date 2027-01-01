@@ -586,6 +586,8 @@ export interface SourceSettingState {
   enabled: boolean
   /** 本机是否检测到该渠道的数据目录。 */
   detected: boolean
+  /** 是否离线：已开启采集但本机读不到数据目录（顶部状态条提示用）。 */
+  offline: boolean
   /** 今日该渠道新增消息数（按 last_active_at 今日聚合）。 */
   todayMessages: number
   /** 今日该渠道活跃会话数。 */
