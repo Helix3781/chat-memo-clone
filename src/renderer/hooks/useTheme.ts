@@ -15,8 +15,12 @@ export interface ThemeState {
   apply: (preference: AppearancePreference) => Promise<void>
 }
 
+/** 本软件统一使用浅色主题：跟随系统外观偏好时也解析为 light。 */
+const ALWAYS_LIGHT = true
+
 function systemPreference(): 'light' | 'dark' {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'dark'
+  if (ALWAYS_LIGHT) return 'light'
+  if (typeof window === 'undefined' || !window.matchMedia) return 'light'
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
 }
 

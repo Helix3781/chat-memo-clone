@@ -12,12 +12,9 @@ import { HomeTab, type ActivityItem } from './components/HomeTab'
 import { LibraryTab } from './components/LibraryTab'
 import { DailyActivityPage } from './components/DailyActivityPage'
 import { SettingsPanel } from './components/SettingsPanel'
-import { AccountSheet } from './components/AccountSheet'
-import { ProSheet } from './components/ProSheet'
 import { OnboardingFlow } from './components/OnboardingFlow'
 import { UpdateDialog } from './components/UpdateDialog'
 import { UpdateFloatingButton } from './components/UpdateFloatingButton'
-import { SupportPanel } from './components/SupportPanel'
 import { SourcesPanel } from './components/SourcesPanel'
 import { InteropGuide } from './components/InteropGuide'
 import { ModelConnectionSheet } from './components/ModelConnectionSheet'
@@ -32,14 +29,11 @@ export type MainTab =
   | 'daily'
   | 'settings'
   | 'sources'
-  | 'support'
   | 'interop'
   | 'model'
   | 'browser'
-  | 'account'
-  | 'pro'
 
-const NAV: Array<{ tab: MainTab; icon: IconName; key: 'nav.home' | 'nav.library' | 'nav.daily' | 'nav.import' | 'nav.model' | 'nav.browser' | 'nav.localMcp' | 'nav.remoteMcp' | 'nav.interop' | 'nav.account' | 'nav.pro' | 'nav.settings' | 'nav.sources' | 'nav.support' | 'nav.update' }> = [
+const NAV: Array<{ tab: MainTab; icon: IconName; key: 'nav.home' | 'nav.library' | 'nav.daily' | 'nav.import' | 'nav.model' | 'nav.browser' | 'nav.localMcp' | 'nav.remoteMcp' | 'nav.interop' | 'nav.settings' | 'nav.sources' | 'nav.update' }> = [
   { tab: 'home', icon: 'home', key: 'nav.home' },
   { tab: 'library', icon: 'library', key: 'nav.library' },
   { tab: 'sources', icon: 'mcp', key: 'nav.sources' },
@@ -47,9 +41,6 @@ const NAV: Array<{ tab: MainTab; icon: IconName; key: 'nav.home' | 'nav.library'
   { tab: 'interop', icon: 'interop', key: 'nav.interop' },
   { tab: 'model', icon: 'model', key: 'nav.model' },
   { tab: 'browser', icon: 'browser', key: 'nav.browser' },
-  { tab: 'account', icon: 'account', key: 'nav.account' },
-  { tab: 'pro', icon: 'pro', key: 'nav.pro' },
-  { tab: 'support', icon: 'support', key: 'nav.support' },
   { tab: 'settings', icon: 'settings', key: 'nav.settings' }
 ]
 
@@ -58,8 +49,6 @@ function MainWindow(): React.ReactElement {
   useTheme()
 
   const [tab, setTab] = useState<MainTab>('home')
-  const [accountOpen, setAccountOpen] = useState(false)
-  const [proOpen, setProOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [updateOpen, setUpdateOpen] = useState(false)
   const [activityId, setActivityId] = useState<string | null>(null)
@@ -111,7 +100,7 @@ function MainWindow(): React.ReactElement {
             <button
               key={entry.tab}
               className={'cm-nav__btn' + (tab === entry.tab ? ' cm-nav__btn--active' : '')}
-              onClick={() => { setTab(entry.tab); if (entry.tab === 'account') setAccountOpen(true); if (entry.tab === 'pro') setProOpen(true) }}
+              onClick={() => setTab(entry.tab)}
             >
               <Icon name={entry.icon} size={16} />
               <span>{t(entry.key)}</span>
@@ -148,9 +137,6 @@ function MainWindow(): React.ReactElement {
           {tab === 'sources' && (
             <SourcesPanel onOpenAssist={() => setTab('model')} />
           )}
-          {tab === 'support' && (
-            <SupportPanel onOpenPro={() => setProOpen(true)} />
-          )}
           {tab === 'interop' && (
             <InteropGuide onOpenLocalMcp={() => setTab('interop')} />
           )}
@@ -159,12 +145,6 @@ function MainWindow(): React.ReactElement {
           )}
           {tab === 'browser' && (
             <BrowserConnectionSheet open onClose={() => setTab('home')} />
-          )}
-          {tab === 'account' && (
-            <AccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} />
-          )}
-          {tab === 'pro' && (
-            <ProSheet open={proOpen} onClose={() => setProOpen(false)} />
           )}
         </div>
       </main>

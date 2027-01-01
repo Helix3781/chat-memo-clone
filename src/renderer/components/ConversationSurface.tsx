@@ -5,7 +5,6 @@ import { useInvoke } from '../hooks/useBridge'
 import { useI18n } from '../hooks/useI18n'
 import { call } from '../lib/bridge'
 import { useToast } from '../hooks/useToast'
-import { truncate } from '../lib/format'
 import { stripSystemInjection } from '@shared/text'
 import { Popover } from './Popover'
 import { MenuItem } from './MenuItem'
@@ -16,7 +15,6 @@ import { Badge } from './Badge'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { EmptyState } from './EmptyState'
-import { RecallExcerpt } from './RecallExcerpt'
 
 export interface ConversationSurfaceProps {
   detail: ConversationDetail | undefined
@@ -123,12 +121,12 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
   return (
     <div className="cm-stack" style={{ height: '100%' }}>
       <div className="cm-card cm-card-pad cm-stack" style={{ gap: 8 }}>
-        <div className="cm-row-between">
-          <div className="cm-row" style={{ gap: 8, minWidth: 0 }}>
+        <div className="cm-row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+          <div className="cm-row" style={{ gap: 8, minWidth: 0, flex: '1 1 160px' }}>
             <Badge kind="primary">{detail.channelId}</Badge>
             <span className="cm-truncate" style={{ fontWeight: 600 }}>{detail.title}</span>
           </div>
-          <div className="cm-row">
+          <div className="cm-row" style={{ gap: 6, flexWrap: 'wrap', flex: '0 1 auto' }}>
             <Popover trigger={<Button size="sm" variant="primary"><Icon name="share" size={13} />{t('conversation.continue.title')}</Button>}>
               {(close) => (
                 <div className="cm-menu" onMouseLeave={close}>
@@ -177,11 +175,6 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
             ))}
           </ReadGapMarker>
         ) : null}
-      </div>
-
-      <div className="cm-card cm-card-pad cm-stack">
-        <div className="cm-section-title">{t('conversation.annotation')}</div>
-        <RecallExcerpt text={truncate(stripSystemInjection(detail.text).replace(/^(User|Assistant|用户|助手)\n?/i, '').trim(), 400)} />
       </div>
 
       <div className="cm-lib__continue">

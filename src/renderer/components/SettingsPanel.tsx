@@ -1,10 +1,9 @@
 /** 设置面板（M14）：语言、外观、开机自启、目录、运行环境、遥测。 */
 import { useI18n } from '../hooks/useI18n'
-import { useTheme } from '../hooks/useTheme'
 import { useInvoke, useSubscribe } from '../hooks/useBridge'
 import { call } from '../lib/bridge'
 import { useToast } from '../hooks/useToast'
-import type { AppearancePreference, StartupState, UiLocale, UserEnvironmentSnapshot } from '@shared/types'
+import type { StartupState, UiLocale, UserEnvironmentSnapshot } from '@shared/types'
 import { SegmentedControl } from './SegmentedControl'
 import { Badge } from './Badge'
 import { Button } from './Button'
@@ -18,7 +17,6 @@ export interface SettingsPanelProps {
 
 export function SettingsPanel({ locale, onLocaleChange }: SettingsPanelProps) {
   const { t } = useI18n()
-  const theme = useTheme()
   const toast = useToast()
 
   const startup = useInvoke((api) => api.getStartupState(), [])
@@ -51,18 +49,9 @@ export function SettingsPanel({ locale, onLocaleChange }: SettingsPanelProps) {
 
       <div className="cm-card cm-card-pad cm-stack" style={{ gap: 12 }}>
         <span className="cm-section-title">{t('settings.appearance')}</span>
-        <SegmentedControl
-          options={[
-            { value: 'system', label: t('settings.appearance.system') },
-            { value: 'light', label: t('settings.appearance.light') },
-            { value: 'dark', label: t('settings.appearance.dark') }
-          ]}
-          value={theme.preference}
-          onChange={(next) => void theme.apply(next as AppearancePreference)}
-        />
         <div className="cm-row" style={{ gap: 8 }}>
-          <Icon name={theme.resolved === 'dark' ? 'moon' : 'sun'} size={14} />
-          <span className="cm-muted" style={{ fontSize: 12 }}>{theme.resolved === 'dark' ? t('settings.appearance.dark') : t('settings.appearance.light')}</span>
+          <Icon name="sun" size={14} />
+          <span className="cm-muted" style={{ fontSize: 12 }}>{t('settings.appearance.light')}</span>
         </div>
       </div>
 

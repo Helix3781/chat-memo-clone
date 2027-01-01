@@ -1,6 +1,9 @@
 import { EventEmitter } from 'node:events'
 import { AppError } from '../util/errors'
 import { createLogger } from '../util/logger'
+
+/** 本软件统一浅色主题：不提供深色外观。 */
+const ALWAYS_LIGHT_APPEARANCE = true
 import { settingsPath } from '../util/paths'
 import { atomicWriteJson, readJsonFile } from '../util/atomic-write'
 import type {
@@ -41,7 +44,7 @@ export class SettingsService {
   private readonly events = new EventEmitter()
   private record: SettingsRecord = {
     locale: 'zh-CN',
-    appearance: 'system',
+    appearance: 'light',
     startupDismissed: false,
     onboardingFinished: [],
     onboardingDismissed: false,
@@ -108,12 +111,12 @@ export class SettingsService {
    * ---------------------------------------------------------------- */
 
   appearance(): AppearanceState {
-    const prefersDark =
-      process.platform === 'darwin'
-        ? false
-        : Boolean((globalThis as { matchMedia?: (q: string) => boolean }).matchMedia?.('(prefers-color-scheme: dark)'))
-    const resolved =
-      this.record.appearance === 'system' ? (prefersDark ? 'dark' : 'light') : this.record.appearance
+    // 本软件统一浅色主题：不解析系统深色偏好。
+    const resolved: 'light' | 'dark' = ALWAYS_LIGHT_APPEARANCE
+      ? 'light'
+      : this.record.appearance === 'system'
+        ? 'light'
+        : this.record.appearance
     return {
       preference: this.record.appearance,
       resolved,
@@ -125,7 +128,8 @@ export class SettingsService {
     if (!['system', 'light', 'dark'].includes(preference)) {
       throw new AppError('appearance_invalid', `不支持的外观设置：${preference}`)
     }
-    this.record.appearance = preference as AppearancePreference
+    // 统一浅色：忽略 dark 请求，强制写 light。
+    this.record.appearance = ALWAYS_LIGHT_APPEARANCE ? 'light' : (preference as AppearancePreference)
     await this.persist()
     const state = this.appearance()
     this.emit('appearance', state)
