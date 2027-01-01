@@ -214,6 +214,7 @@ const en = {
   'daily.memoryPrompt.hint': 'A summary of today\'s conversations, for review and continuation.',
   'daily.memoryPrompt.planned': 'Planning',
   'daily.memoryPrompt.generate': 'Generate memory',
+  'daily.memoryPrompt.done': 'Daily memory generated ({n} conversations)',
   'daily.memoryPrompt.saved': 'Saved',
   'daily.memoryPrompt.edit': 'Edit',
   'daily.memoryPrompt.save': 'Save changes',

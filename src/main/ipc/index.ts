@@ -24,6 +24,7 @@ import { registerProHandlers } from './pro'
 import { registerSourcesHandlers } from './sources'
 import { registerCloudSyncHandlers } from './cloud-sync'
 import { registerAutoSyncHandlers } from './auto-sync'
+import { registerDailyHandlers } from './daily'
 import { registeredChannels } from './registry'
 
 /**
@@ -58,6 +59,7 @@ export function registerIpc(context: AppContext): { channels: number } {
   registerSourcesHandlers(context)
   registerCloudSyncHandlers(context)
   registerAutoSyncHandlers(context)
+  registerDailyHandlers(context)
 
   // 变更事件转发
   bindRecallEvents(context)

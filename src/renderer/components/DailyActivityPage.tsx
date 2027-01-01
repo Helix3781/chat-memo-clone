@@ -30,9 +30,15 @@ export function DailyActivityPage({ onOpenSearch }: DailyActivityPageProps) {
 
   const generate = async (): Promise<void> => {
     await call((api) => api.trackTelemetry({ name: 'memory_prompt_generate' }))
-    setMemory(t('daily.memoryPrompt.planned') + ' - ' + t('daily.customMemory'))
+    const result = await call((api) => api.getDailyMemory())
+    const data = result as { markdown?: string; totalConversations?: number } | undefined
+    if (!data?.markdown) {
+      toast.push(t('common.error'), 'error')
+      return
+    }
+    setMemory(data.markdown)
     setSaved(false)
-    toast.push(t('daily.memoryPrompt.planned'), 'info')
+    toast.push(t('daily.memoryPrompt.done', { n: data.totalConversations ?? 0 }), 'success')
   }
 
   const data = home.data

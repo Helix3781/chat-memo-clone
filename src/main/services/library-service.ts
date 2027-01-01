@@ -10,6 +10,8 @@ import type {
   ChannelId,
   Conversation,
   ConversationDetail,
+  DailyMemory,
+  DailyMemoryChannel,
   ConversationListItem,
   ConversationListQuery,
   IngestionEvent,
@@ -175,6 +177,83 @@ export class LibraryService {
   /* ---------------------------------------------------------------- *
    * 读
    * ---------------------------------------------------------------- */
+
+  /**
+   * 今日记忆：聚合今天所有渠道的对话，生成可被任意 AI 读取的记忆文本。
+   * 对齐原版「把你在各个 AI 里的对话整理成你的长期记忆，供它们来问」的语义。
+   */
+  dailyMemory(): DailyMemory {
+    const db = this.database.handle
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    const date = start.toISOString().slice(0, 10)
+    const rows = db
+      .prepare(
+        `SELECT channel_id, thread_id, title, last_active_at, message_count, text
+         FROM conversations
+         WHERE last_active_at >= ?
+         ORDER BY last_active_at DESC`
+      )
+      .all(start.toISOString()) as unknown as Array<Record<string, unknown>>
+
+    const byChannel = new Map<string, DailyMemoryChannel>()
+    for (const row of rows) {
+      const channelId = String(row.channel_id)
+      const text = stripSystemInjection(String(row.text ?? ''))
+      // 取第一段用户消息作为摘要片段
+      const firstUser = text
+        .split(/\n(?=(?:User|用户)\n)/)
+        .find((seg) => /^(User|用户)/i.test(seg.trim()))
+      const excerpt = (firstUser ?? text)
+        .replace(/^(User|用户)\n?/i, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 200)
+      const bucket = byChannel.get(channelId) ?? {
+        channelId: channelId as ChannelId,
+        conversations: []
+      }
+      bucket.conversations.push({
+        threadId: String(row.thread_id),
+        title: String(row.title ?? ''),
+        turns: Number(row.message_count ?? 0),
+        lastActiveAt: String(row.last_active_at ?? ''),
+        excerpt
+      })
+      byChannel.set(channelId, bucket)
+    }
+
+    const channels = [...byChannel.values()].sort(
+      (a, b) => b.conversations.length - a.conversations.length
+    )
+    const totalConversations = rows.length
+    const totalMessages = rows.reduce((sum, row) => sum + Number(row.message_count ?? 0), 0)
+
+    const lines: string[] = [
+      `# ${date} 对话记忆`,
+      '',
+      `来源：Chat Memo（本机已备份的 AI 对话）`,
+      `会话：${totalConversations} 个 · 消息：${totalMessages} 条`,
+      ''
+    ]
+    for (const channel of channels) {
+      lines.push(`## ${channel.channelId}（${channel.conversations.length} 个会话）`)
+      for (const conversation of channel.conversations) {
+        lines.push(`- **${conversation.title}**（${conversation.turns} 条消息）`)
+        if (conversation.excerpt) lines.push(`  ${conversation.excerpt}`)
+      }
+      lines.push('')
+    }
+
+    return {
+      date,
+      generatedAt: new Date().toISOString(),
+      totalConversations,
+      totalMessages,
+      channels,
+      markdown: lines.join('\n')
+    }
+  }
 
   list(query: ConversationListQuery = {}): ConversationListItem[] {
     const db = this.database.handle

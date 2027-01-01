@@ -212,6 +212,7 @@ const zhCN = {
   'daily.memoryPrompt.hint': '基于今天的会话生成一份记忆摘要，用于回看与续接。',
   'daily.memoryPrompt.planned': '规划中',
   'daily.memoryPrompt.generate': '生成记忆',
+  'daily.memoryPrompt.done': '已生成今日记忆（{n} 个会话）',
   'daily.memoryPrompt.saved': '已保存',
   'daily.memoryPrompt.edit': '编辑',
   'daily.memoryPrompt.save': '保存修改',

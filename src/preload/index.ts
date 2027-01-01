@@ -26,7 +26,8 @@ import {
   USER_ENVIRONMENT_CHANNELS,
   SOURCES_CHANNELS,
   CLOUD_SYNC_CHANNELS,
-  AUTO_SYNC_CHANNELS
+  AUTO_SYNC_CHANNELS,
+  DAILY_CHANNELS
 } from '@shared/ipc'
 
 /**
@@ -150,6 +151,7 @@ const api = {
   getUserEnvironmentSnapshot: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.snapshot),
   getLocalAgents: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.localAgents),
   getSourcesState: () => ipcRenderer.invoke(SOURCES_CHANNELS.state),
+  getDailyMemory: () => ipcRenderer.invoke(DAILY_CHANNELS.memory),
   getAutoSyncState: () => ipcRenderer.invoke(AUTO_SYNC_CHANNELS.state),
   runAutoSync: () => ipcRenderer.invoke(AUTO_SYNC_CHANNELS.sync),
   getCloudSync: () => ipcRenderer.invoke(CLOUD_SYNC_CHANNELS.get),

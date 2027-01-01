@@ -594,6 +594,32 @@ export interface SourceSettingState {
   todayConversations: number
 }
 
+/** 今日记忆里单个会话的摘要。 */
+export interface DailyMemoryConversation {
+  threadId: string
+  title: string
+  turns: number
+  lastActiveAt: string
+  excerpt: string
+}
+
+/** 今日记忆里单个渠道的会话分组。 */
+export interface DailyMemoryChannel {
+  channelId: ChannelId
+  conversations: DailyMemoryConversation[]
+}
+
+/** 今日记忆（聚合当天所有渠道的对话，生成可被 AI 读取的文本）。 */
+export interface DailyMemory {
+  date: string
+  generatedAt: string
+  totalConversations: number
+  totalMessages: number
+  channels: DailyMemoryChannel[]
+  /** 生成的 Markdown 文本（可复制给任意 AI 作为上下文）。 */
+  markdown: string
+}
+
 /** 后台自动采集状态（对齐原版「后台每 5/15/30 分钟自适应更新」）。 */
 export interface AutoSyncState {
   /** 是否已启用后台自动采集。 */
