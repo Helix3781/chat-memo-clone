@@ -11,6 +11,7 @@ import type {
   ConversationImportProgress,
   ImportStatus
 } from '@shared/types'
+import type { SourceConversation } from '../sources/types'
 
 const log = createLogger('import')
 
@@ -23,9 +24,16 @@ const ALLOWED_EXTENSIONS = new Set(['.json', '.zip', '.html', '.txt', '.md', '.j
 export class ImportService {
   private readonly events = new EventEmitter()
   private readonly entries = new Map<string, ConversationImportEntry>()
+  /** 落库回调（由 main 注入 library.saveConversation）。 */
+  private saveConversation: ((conversation: SourceConversation) => void) | null = null
 
   constructor() {
     this.events.setMaxListeners(32)
+  }
+
+  /** 注入资料库落库函数：导入解析出的会话必须真正写入资料库，否则导入等于没做。 */
+  attachLibrary(save: (conversation: SourceConversation) => void): void {
+    this.saveConversation = save
   }
 
   onProgress(listener: (progress: ConversationImportProgress) => void): () => void {
@@ -107,6 +115,14 @@ export class ImportService {
     try {
       const { parseImportFile } = await import('../sources/web-import')
       const parsed = await parseImportFile(entry.sourcePath, entry.channelId)
+      // 真正落库：解析出的会话逐条写入资料库（否则导入只是解析、没有效果）。
+      if (this.saveConversation) {
+        for (const conversation of parsed.conversations) {
+          this.saveConversation(conversation)
+        }
+      } else {
+        log.warn('未注入落库函数，导入结果未写入资料库')
+      }
       entry.conversationCount = parsed.conversations.length
       entry.status = 'done'
       entry.importedAt = new Date().toISOString()

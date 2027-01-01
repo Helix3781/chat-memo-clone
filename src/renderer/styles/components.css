@@ -988,3 +988,13 @@
   box-shadow: 0 6px 20px rgba(0,0,0,0.32);
 }
 .cm-lib__continue-btn:hover { background: var(--cm-surface-3, rgba(255,255,255,0.12)); }
+
+/* 导入：拖拽区 */
+.cm-import__drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 26px 16px; border-radius: 10px; cursor: pointer;
+  border: 1.5px dashed var(--cm-border-strong); background: var(--cm-surface-2, rgba(255,255,255,0.04));
+  color: var(--cm-text-secondary); transition: border-color 0.15s ease, background 0.15s ease;
+}
+.cm-import__drop:hover { border-color: var(--cm-primary); }
+.cm-import__drop--on { border-color: var(--cm-primary); background: var(--cm-primary-soft); }

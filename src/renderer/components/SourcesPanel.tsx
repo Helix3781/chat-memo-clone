@@ -8,6 +8,7 @@ import type { SourceSettingState } from '@shared/types'
 import { Button } from './Button'
 import { Badge } from './Badge'
 import { Icon } from './Icon'
+import { ImportPanel } from './ImportPanel'
 
 export interface SourcesPanelProps {
   /** 打开「接入 AI 助手」引导（原版第二个 tab）。 */
@@ -100,6 +101,8 @@ export function SourcesPanel({ onOpenAssist }: SourcesPanelProps) {
           </Button>
         </div>
       </div>
+
+      <ImportPanel onOpenAssist={onOpenAssist} />
 
       {detected.length > 0 ? (
         <div className="cm-stack" style={{ gap: 8 }}>

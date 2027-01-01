@@ -45,6 +45,8 @@ function buildContext(): AppContext {
   const library = new LibraryService(database)
   const recall = new RecallService(database)
   const imports = new ImportService()
+  // 导入解析出的会话必须真正写入资料库（导入功能的主体）。
+  imports.attachLibrary((conversation) => library.saveConversation(conversation))
   const browser = new BrowserConnectionService()
   const model = new ModelConnectionService()
   const mcp = new McpService()
