@@ -21,7 +21,7 @@ export function registerLibraryHandlers(context: AppContext): void {
   })
 
   handle(LIBRARY_CHANNELS.resync, async () => {
-    const result = await context.library.resync()
+    const result = await context.library.resync(context.settings.disabledSourceIds())
     send(LIBRARY_CHANNELS.changed, { reason: 'resync' })
     return result
   })

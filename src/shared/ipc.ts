@@ -110,6 +110,12 @@ export const ACCOUNT_CHANNELS = {
   changed: 'account:changed'
 } as const
 
+export const SOURCES_CHANNELS = {
+  state: 'sources:state',
+  toggle: 'sources:toggle',
+  changed: 'sources:changed'
+} as const
+
 export const USER_ENVIRONMENT_CHANNELS = {
   snapshot: 'user-environment:snapshot',
   changed: 'user-environment:changed',
@@ -215,6 +221,7 @@ export type ConversationListChannel =
 export type TrayChannel = (typeof TRAY_CHANNELS)[keyof typeof TRAY_CHANNELS]
 export type RemoteMcpChannel = (typeof REMOTE_MCP_CHANNELS)[keyof typeof REMOTE_MCP_CHANNELS]
 export type AccountChannel = (typeof ACCOUNT_CHANNELS)[keyof typeof ACCOUNT_CHANNELS]
+export type SourcesChannel = (typeof SOURCES_CHANNELS)[keyof typeof SOURCES_CHANNELS]
 export type UserEnvironmentChannel =
   (typeof USER_ENVIRONMENT_CHANNELS)[keyof typeof USER_ENVIRONMENT_CHANNELS]
 export type BrowserConnectionChannel =
@@ -260,9 +267,11 @@ export type IpcChannel =
   | CheckoutChannel
   | ProChannel
   | EntitlementRedeemChannel
+  | SourcesChannel
 
 /** 契约中的全部通道常量组，键名与 work/ipc-contract.json 一致。 */
 export const CHANNEL_GROUPS = {
+  SOURCES_CHANNELS,
   UI_LOCALE_CHANNELS,
   APPEARANCE_CHANNELS,
   STARTUP_CHANNELS,

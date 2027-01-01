@@ -26,6 +26,8 @@ export interface SourceConversation {
 
 export interface SourceRunContext {
   signal?: AbortSignal
+  /** 本次跳过采集的渠道 id（用户在采集设置里关闭的渠道）。 */
+  skipSourceIds?: readonly string[]
   onConversation?: (conversation: SourceConversation) => void | Promise<void>
   /** 覆盖候选根目录（测试用）。 */
   roots?: string[]

@@ -247,7 +247,7 @@ async function bootstrap(): Promise<void> {
 
   // 启动自动采集：非阻塞，失败不影响启动
   void context.library
-    .resync()
+    .resync(context.settings.disabledSourceIds())
     .then((result) => log.info(`启动自动采集完成 scanned=${result.scanned} saved=${result.saved}`))
     .catch((error) => log.warn('启动自动采集失败', error))
 

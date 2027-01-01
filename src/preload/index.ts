@@ -23,7 +23,8 @@ import {
   TRAY_CHANNELS,
   UI_LOCALE_CHANNELS,
   UPDATER_CHANNELS,
-  USER_ENVIRONMENT_CHANNELS
+  USER_ENVIRONMENT_CHANNELS,
+  SOURCES_CHANNELS
 } from '@shared/ipc'
 
 /**
@@ -146,6 +147,8 @@ const api = {
   dismissInteropGuide: () => ipcRenderer.invoke(INTEROP_GUIDE_CHANNELS.dismiss),
   getUserEnvironmentSnapshot: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.snapshot),
   getLocalAgents: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.localAgents),
+  getSourcesState: () => ipcRenderer.invoke(SOURCES_CHANNELS.state),
+  toggleSource: (id: string, enabled: boolean) => ipcRenderer.invoke(SOURCES_CHANNELS.toggle, id, enabled),
 
   // ---- 更新 ----
   getUpdaterSnapshot: () => ipcRenderer.invoke(UPDATER_CHANNELS.snapshot),
@@ -194,6 +197,7 @@ const events = {
   onModelConnectionChanged: (listener: Listener) =>
     subscribe(MODEL_CONNECTION_CHANNELS.changed, listener),
   onLocalMcpChanged: (listener: Listener) => subscribe(LOCAL_MCP_CHANNELS.changed, listener),
+  onSourcesChanged: (listener: Listener) => subscribe(SOURCES_CHANNELS.changed, listener),
   onRemoteMcpChanged: (listener: Listener) => subscribe(REMOTE_MCP_CHANNELS.changed, listener),
   onBrowserConnectionChanged: (listener: Listener) =>
     subscribe(BROWSER_CONNECTION_CHANNELS.changed, listener),

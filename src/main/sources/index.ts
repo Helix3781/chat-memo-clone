@@ -78,8 +78,10 @@ export async function runAllSources(
   context: SourceRunContext = {}
 ): Promise<{ scanned: number; saved: number; conversations: SourceConversation[] }> {
   const conversations: SourceConversation[] = []
+  const skip = new Set(context.skipSourceIds ?? [])
   for (const source of SOURCES) {
     if (context.signal?.aborted) break
+    if (skip.has(source.descriptor.id as string)) continue
     try {
       const found = await source.run(context)
       conversations.push(...found)

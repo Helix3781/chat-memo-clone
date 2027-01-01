@@ -21,6 +21,7 @@ import { registerTelemetryHandlers } from './telemetry'
 import { registerSupportHandlers } from './support'
 import { registerCheckoutHandlers } from './checkout'
 import { registerProHandlers } from './pro'
+import { registerSourcesHandlers } from './sources'
 import { registeredChannels } from './registry'
 
 /**
@@ -52,6 +53,7 @@ export function registerIpc(context: AppContext): { channels: number } {
   registerSupportHandlers(context)
   registerCheckoutHandlers(context)
   registerProHandlers(context)
+  registerSourcesHandlers(context)
 
   // 变更事件转发
   bindRecallEvents(context)

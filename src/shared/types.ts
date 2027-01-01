@@ -577,6 +577,21 @@ export type PlatformId =
   | 'cygwin'
   | 'netbsd'
 
+/** 采集渠道设置项（采集设置页的一行）。 */
+export interface SourceSettingState {
+  id: ChannelId
+  label: string
+  method: IngestMethod
+  /** 是否启用采集（关闭后 resync 跳过该渠道）。 */
+  enabled: boolean
+  /** 本机是否检测到该渠道的数据目录。 */
+  detected: boolean
+  /** 今日该渠道新增消息数（按 last_active_at 今日聚合）。 */
+  todayMessages: number
+  /** 今日该渠道活跃会话数。 */
+  todayConversations: number
+}
+
 /** 本机已检测到的 AI 智能体（"跨 AI 沟通 / 接着聊"的可选目标）。 */
 export interface LocalAgent {
   id: ChannelId

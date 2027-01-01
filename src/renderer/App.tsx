@@ -18,6 +18,7 @@ import { OnboardingFlow } from './components/OnboardingFlow'
 import { UpdateDialog } from './components/UpdateDialog'
 import { UpdateFloatingButton } from './components/UpdateFloatingButton'
 import { SupportPanel } from './components/SupportPanel'
+import { SourcesPanel } from './components/SourcesPanel'
 import { InteropGuide } from './components/InteropGuide'
 import { ModelConnectionSheet } from './components/ModelConnectionSheet'
 import { BrowserConnectionSheet } from './components/BrowserConnectionSheet'
@@ -30,6 +31,7 @@ export type MainTab =
   | 'library'
   | 'daily'
   | 'settings'
+  | 'sources'
   | 'support'
   | 'interop'
   | 'model'
@@ -37,9 +39,10 @@ export type MainTab =
   | 'account'
   | 'pro'
 
-const NAV: Array<{ tab: MainTab; icon: IconName; key: 'nav.home' | 'nav.library' | 'nav.daily' | 'nav.import' | 'nav.model' | 'nav.browser' | 'nav.localMcp' | 'nav.remoteMcp' | 'nav.interop' | 'nav.account' | 'nav.pro' | 'nav.settings' | 'nav.support' | 'nav.update' }> = [
+const NAV: Array<{ tab: MainTab; icon: IconName; key: 'nav.home' | 'nav.library' | 'nav.daily' | 'nav.import' | 'nav.model' | 'nav.browser' | 'nav.localMcp' | 'nav.remoteMcp' | 'nav.interop' | 'nav.account' | 'nav.pro' | 'nav.settings' | 'nav.sources' | 'nav.support' | 'nav.update' }> = [
   { tab: 'home', icon: 'home', key: 'nav.home' },
   { tab: 'library', icon: 'library', key: 'nav.library' },
+  { tab: 'sources', icon: 'mcp', key: 'nav.sources' },
   { tab: 'daily', icon: 'daily', key: 'nav.daily' },
   { tab: 'interop', icon: 'interop', key: 'nav.interop' },
   { tab: 'model', icon: 'model', key: 'nav.model' },
@@ -141,6 +144,9 @@ function MainWindow(): React.ReactElement {
           )}
           {tab === 'settings' && (
             <SettingsPanel locale={locale} onLocaleChange={(next) => void setLocale(next)} />
+          )}
+          {tab === 'sources' && (
+            <SourcesPanel onOpenAssist={() => setTab('model')} />
           )}
           {tab === 'support' && (
             <SupportPanel onOpenPro={() => setProOpen(true)} />

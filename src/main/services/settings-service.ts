@@ -30,6 +30,8 @@ interface SettingsRecord {
   onboardingDismissed: boolean
   interopGuideDismissed: boolean
   firstOpenAt: string | null
+  /** 被用户关闭的采集渠道 id 列表。 */
+  disabledSources: string[]
 }
 
 /**
@@ -44,7 +46,8 @@ export class SettingsService {
     onboardingFinished: [],
     onboardingDismissed: false,
     interopGuideDismissed: false,
-    firstOpenAt: null
+    firstOpenAt: null,
+    disabledSources: []
   }
   /** 平台上报的开机自启状态。 */
   private startupEnabled = false
@@ -225,6 +228,22 @@ export class SettingsService {
   /* ---------------------------------------------------------------- *
    * 互通引导
    * ---------------------------------------------------------------- */
+
+  /** 关闭采集的渠道 id 列表。 */
+  disabledSourceIds(): string[] {
+    return [...(this.record.disabledSources ?? [])]
+  }
+
+  /** 开关某渠道采集。 */
+  async setSourceEnabled(id: string, enabled: boolean): Promise<string[]> {
+    const current = new Set(this.record.disabledSources ?? [])
+    if (enabled) current.delete(id)
+    else current.add(id)
+    this.record.disabledSources = [...current]
+    await this.persist()
+    this.emit('sources', { disabled: this.record.disabledSources })
+    return [...current]
+  }
 
   interopGuide(): InteropGuideState {
     return {

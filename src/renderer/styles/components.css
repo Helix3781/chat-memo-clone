@@ -890,3 +890,38 @@
   font-size: 12px;
   box-shadow: var(--cm-shadow-md);
 }
+
+/* 采集设置：渠道启用开关 */
+.cm-switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--cm-border);
+  background: var(--cm-surface-2, rgba(255, 255, 255, 0.06));
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  padding: 0;
+}
+
+.cm-switch__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--cm-text-muted);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.cm-switch--on {
+  background: var(--cm-accent, #4c8dff);
+  border-color: var(--cm-accent, #4c8dff);
+}
+
+.cm-switch--on .cm-switch__knob {
+  transform: translateX(16px);
+  background: #fff;
+}

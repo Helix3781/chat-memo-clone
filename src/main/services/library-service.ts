@@ -105,6 +105,23 @@ export class LibraryService {
     }
   }
 
+  /** 各渠道今日活跃统计（采集设置页的“今日摘要”）。 */
+  channelTodayStats(): Array<{ channelId: ChannelId; conversations: number; messages: number }> {
+    const db = this.database.handle
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    const rows = db
+      .prepare(
+        "SELECT channel_id AS channelId, COUNT(*) AS conversations, COALESCE(SUM(message_count), 0) AS messages FROM conversations WHERE last_active_at >= ? GROUP BY channel_id"
+      )
+      .all(d.toISOString()) as Array<{ channelId: ChannelId; conversations: number; messages: number }>
+    return rows.map((r) => ({
+      channelId: r.channelId,
+      conversations: Number(r.conversations ?? 0),
+      messages: Number(r.messages ?? 0)
+    }))
+  }
+
   homeRead(limit = 20): LibraryHomeRead {
     const db = this.database.handle
     const recent = this.list({ limit })
@@ -395,12 +412,13 @@ export class LibraryService {
   }
 
   /** 重新扫描（重扫采集来源）。 */
-  async resync(): Promise<{ scanned: number; saved: number }> {
+  async resync(skipSourceIds: readonly string[] = []): Promise<{ scanned: number; saved: number }> {
     this.activeJobs += 1
     try {
       // 由采集器骨架填充；此处至少执行一次全量重建索引。
       const { runAllSources } = await import('../sources/index')
       const result = await runAllSources({
+        skipSourceIds,
         onConversation: (conversation) => {
           this.saveConversation(conversation)
         }
