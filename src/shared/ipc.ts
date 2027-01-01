@@ -112,7 +112,8 @@ export const ACCOUNT_CHANNELS = {
 
 export const USER_ENVIRONMENT_CHANNELS = {
   snapshot: 'user-environment:snapshot',
-  changed: 'user-environment:changed'
+  changed: 'user-environment:changed',
+  localAgents: 'user-environment:local-agents'
 } as const
 
 export const BROWSER_CONNECTION_CHANNELS = {

@@ -145,6 +145,7 @@ const api = {
   getInteropGuideState: () => ipcRenderer.invoke(INTEROP_GUIDE_CHANNELS.state),
   dismissInteropGuide: () => ipcRenderer.invoke(INTEROP_GUIDE_CHANNELS.dismiss),
   getUserEnvironmentSnapshot: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.snapshot),
+  getLocalAgents: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.localAgents),
 
   // ---- 更新 ----
   getUpdaterSnapshot: () => ipcRenderer.invoke(UPDATER_CHANNELS.snapshot),

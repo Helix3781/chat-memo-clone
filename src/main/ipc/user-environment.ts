@@ -4,6 +4,7 @@ import { app } from 'electron'
 import { release } from 'node:os'
 import { dataRoot } from '../util/paths'
 import { listSources } from '../sources'
+import { detectLocalAgents } from '../services/local-agents'
 import type { AppContext } from './context'
 import type { UserEnvironmentSnapshot } from '@shared/types'
 
@@ -47,6 +48,9 @@ export function registerUserEnvironmentHandlers(_context: AppContext): void {
     browserExtensionAvailable: true,
     capturedAt: new Date().toISOString()
   }))
+
+  // 本机已检测到的 AI 智能体（"跨 AI 沟通 / 接着聊"的可选目标）
+  handle(USER_ENVIRONMENT_CHANNELS.localAgents, () => detectLocalAgents())
 }
 
 /** 环境变化时推送 user-environment:changed。 */

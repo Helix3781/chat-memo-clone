@@ -1,6 +1,7 @@
 /** \u4F1A\u8BDD\u9605\u8BFB\u5668\uFF08M10\uFF09\uFF1A\u6D88\u606F\u6D41\u3001\u641C\u7D22\u5B9A\u4F4D\u3001\u6807\u6CE8\u3001\u9644\u4EF6\u3002 */
 import { useMemo, useState } from 'react'
-import type { ConversationDetail, Turn } from '@shared/types'
+import type { ConversationDetail, Turn, LocalAgent } from '@shared/types'
+import { useInvoke } from '../hooks/useBridge'
 import { useI18n } from '../hooks/useI18n'
 import { call } from '../lib/bridge'
 import { useToast } from '../hooks/useToast'
@@ -51,14 +52,17 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
   const visible = turns.slice(0, INITIAL_TURNS)
   const hidden = Math.max(0, turns.length - INITIAL_TURNS)
 
-  /** 目标 AI（对齐原版 remote AI targets，含 other 语义的"仅复制"）。 */
-  const AI_TARGETS = [
-    { key: 'claude', label: 'conversation.continue.claude', url: 'https://claude.ai/new' },
-    { key: 'chatgpt', label: 'conversation.continue.chatgpt', url: 'https://chatgpt.com/' },
-    { key: 'gemini', label: 'conversation.continue.gemini', url: 'https://gemini.google.com/app' },
-    { key: 'grok', label: 'conversation.continue.grok', url: 'https://grok.com/' },
-    { key: 'none', label: 'conversation.continue.clipboardOnly', url: null }
-  ] as const
+  /** 本机检测到的 AI 智能体（跨 AI 沟通 / 接着聊的可选目标）。 */
+  const agents = useInvoke((api) => api.getLocalAgents(), [])
+  const aiTargets = useMemo<Array<{ key: string; label: string; webUrl: string | null; isCli: boolean; detected: boolean }>>(() => {
+    const list = (agents.data ?? []) as LocalAgent[]
+    const web = new Set(['claude', 'chatgpt', 'gemini', 'grok-bot'])
+    const selected = list.filter((a) => a.detected || web.has(a.id))
+    return [
+      ...selected.map((a) => ({ key: a.id, label: a.label, webUrl: a.webUrl, isCli: a.isCli, detected: a.detected })),
+      { key: 'none', label: t('conversation.continue.clipboardOnly'), webUrl: null, isCli: false, detected: false }
+    ]
+  }, [agents.data, t])
 
   /** 单轮长度与总长度上限（超出截断，保留对话开头）。 */
   const CONTINUE_TURN_LIMIT = 800
@@ -82,13 +86,18 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
     return header + parts.join('') + tail
   }
 
-  const continueInAi = (target: { label: string; url: string | null }): void => {
+  const continueInAi = (target: { label: string; webUrl: string | null; isCli: boolean }): void => {
     const context = buildContinueContext()
-    if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(context)
+    if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(context)
+    if (target.isCli) {
+      // 本机 CLI 智能体：复制上下文，提示粘贴到目标继续
+      toast.push(t('conversation.continue.cliHint', { name: target.label }), 'info')
+    } else if (target.webUrl) {
+      toast.push(t('conversation.continue.copied'), 'success')
+      window.open(target.webUrl, '_blank')
+    } else {
       toast.push(t('conversation.continue.copied'), 'success')
     }
-    if (target.url) window.open(target.url, '_blank')
   }
 
   const markPresented = async (): Promise<void> => {
@@ -124,8 +133,8 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
               {(close) => (
                 <div className="cm-menu" onMouseLeave={close}>
                   <div className="cm-muted" style={{ fontSize: 11, padding: '4px 10px' }}>{t('conversation.continue.desc')}</div>
-                  {AI_TARGETS.map((target) => (
-                    <MenuItem key={target.key} icon="share" label={t(target.label as never)} onSelect={() => { continueInAi(target); close() }} />
+                  {aiTargets.map((target) => (
+                    <MenuItem key={target.key} icon="share" label={target.label + (target.detected ? '' : ' · ' + t('conversation.continue.webOnly'))} onSelect={() => { continueInAi({ label: target.label, webUrl: target.webUrl, isCli: target.isCli }); close() }} />
                   ))}
                 </div>
               )}

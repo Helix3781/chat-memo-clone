@@ -577,6 +577,18 @@ export type PlatformId =
   | 'cygwin'
   | 'netbsd'
 
+/** 本机已检测到的 AI 智能体（"跨 AI 沟通 / 接着聊"的可选目标）。 */
+export interface LocalAgent {
+  id: ChannelId
+  label: string
+  /** 本机是否检测到（数据目录存在）。 */
+  detected: boolean
+  /** 网页投递入口；本机 CLI 型为 null。 */
+  webUrl: string | null
+  /** 是否本机 CLI 智能体（上下文复制粘贴给 CLI）。 */
+  isCli: boolean
+}
+
 export interface UserEnvironmentSnapshot {
   platform: PlatformId
   arch: string
