@@ -122,7 +122,7 @@ function MainWindow(): React.ReactElement {
         <SourceStatusBar />
         <div className="cm-content-scroll">
           {tab === 'home' && (
-            <HomeTab onSearch={() => setSearchOpen(true)} onOpenConversation={openConversation} onOpenActivity={openActivity} />
+            <HomeTab onSearch={() => setSearchOpen(true)} onOpenActivity={openActivity} onOpenInterop={() => setTab('interop')} />
           )}
           {tab === 'library' && (
             <LibraryTab onOpenSearch={() => setSearchOpen(true)} openRequest={pendingOpen} onOpenRequestHandled={() => setPendingOpen(null)} />

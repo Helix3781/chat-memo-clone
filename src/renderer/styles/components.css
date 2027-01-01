@@ -1012,3 +1012,14 @@
 .cm-statusbar--offline .cm-statusbar__dot { background: var(--cm-danger); }
 .cm-statusbar__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm-statusbar__icon { flex: none; opacity: 0.6; }
+
+/* 首页「本地备份」卡迷你柱状图 */
+.cm-spark { display: flex; align-items: flex-end; gap: 2px; height: 26px; flex: 1 1 auto; justify-content: flex-end; }
+.cm-spark__bar { width: 4px; border-radius: 2px; background: var(--cm-primary); opacity: 0.55; }
+
+/* 首页「跨 AI 互通」卡图标链 */
+.cm-interop__icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--cm-primary-soft); color: var(--cm-primary);
+}

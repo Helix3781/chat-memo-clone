@@ -4,6 +4,7 @@ import type { DatabaseService } from '../db'
 import type { SQLInputValue as SQLParam } from 'node:sqlite'
 import { AppError } from '../util/errors'
 import { createLogger } from '../util/logger'
+import { stripSystemInjection } from '@shared/text'
 import { dataRoot, libraryAssetsDir } from '../util/paths'
 import type {
   ChannelId,
@@ -290,7 +291,7 @@ export class LibraryService {
       .all(...params, limit, offset) as unknown as Array<Record<string, unknown>>
     const items = rows.map((row) => ({
       ...toListItem(row),
-      preview: typeof row.snippet === 'string' ? row.snippet : ''
+      preview: typeof row.snippet === 'string' ? stripSystemInjection(row.snippet) : ''
     }))
     return {
       items,
@@ -586,7 +587,7 @@ function toListItem(row: Record<string, unknown>): ConversationListItem {
     lastActiveAt: String(row.last_active_at ?? ''),
     messageCount: Number(row.message_count ?? 0),
     byteSize: Number(row.byte_size ?? 0),
-    preview: text.slice(0, 200),
+    preview: stripSystemInjection(text).slice(0, 200),
     imageNames: safeParseArray(row.image_names) as string[]
   }
 }

@@ -5,7 +5,7 @@ import { useI18n } from '../hooks/useI18n'
 import { useInvoke, useSubscribe } from '../hooks/useBridge'
 import { call } from '../lib/bridge'
 import { useToast } from '../hooks/useToast'
-import { formatBytes, formatCount, relativeTime, truncate } from '../lib/format'
+import { relativeTime } from '../lib/format'
 import { SearchInput } from './SearchInput'
 import { StatusRow, type ConnectionState } from './StatusRow'
 import { TodayPanel } from './TodayPanel'
@@ -14,18 +14,19 @@ import { RecentActivityList, type ActivityItem } from './RecentActivityList'
 import { ActivityTrend, type TrendPoint } from './ActivityTrend'
 import { Button } from './Button'
 import { Icon } from './Icon'
-import { EmptyState } from './EmptyState'
+
 import { Skeleton } from './Skeleton'
 
 export type { ActivityItem } from './RecentActivityList'
 
 export interface HomeTabProps {
   onSearch: (query: string) => void
-  onOpenConversation: (item: ConversationListItem) => void
   onOpenActivity: (item: ActivityItem) => void
+  /** 打开「跨 AI 互通引导」。 */
+  onOpenInterop?: () => void
 }
 
-export function HomeTab({ onSearch, onOpenConversation, onOpenActivity }: HomeTabProps) {
+export function HomeTab({ onSearch, onOpenActivity, onOpenInterop }: HomeTabProps) {
   const { t, locale } = useI18n()
   const toast = useToast()
   const [search, setSearch] = useState('')
@@ -33,6 +34,17 @@ export function HomeTab({ onSearch, onOpenConversation, onOpenActivity }: HomeTa
 
   const home = useInvoke((api) => api.homeRead(8), [])
   const library = useInvoke((api) => api.getLibraryState(), [])
+  const agents = useInvoke((api) => api.getLocalAgents(), [])
+
+  /** 已检测到的本机 AI（跨 AI 互通卡里的图标链）。 */
+  const interopIcons = useMemo(
+    () =>
+      ((agents.data ?? []) as Array<{ id: string; label: string; detected: boolean }>)
+        .filter((a) => a.detected)
+        .slice(0, 5)
+        .map((a) => ({ key: a.id, label: a.label })),
+    [agents.data]
+  )
 
   useSubscribe((events, handler) => events.onLibraryChanged(handler), () => {
     home.reload()
@@ -92,6 +104,10 @@ export function HomeTab({ onSearch, onOpenConversation, onOpenActivity }: HomeTa
             yesterdayDelta={(data?.todayMessages ?? 0) - (data?.yesterdayMessages ?? 0)}
             todayConversations={data?.todayConversations ?? 0}
             totalMessages={data?.totalMessages ?? 0}
+            trend={trend.map((d) => d.count)}
+            interopIcons={interopIcons}
+            interopPro={false}
+            onOpenInterop={onOpenInterop}
           />
           <StorageOverview
             totalBytes={state?.indexBytes ?? 0}
@@ -109,25 +125,6 @@ export function HomeTab({ onSearch, onOpenConversation, onOpenActivity }: HomeTa
           </div>
           <RecentActivityList items={activities} onSelect={onOpenActivity} onViewAll={() => onSearch('')} />
           <ActivityTrend data={trend} />
-          <div className="cm-card cm-card-pad">
-            <div className="cm-row-between">
-              <span className="cm-section-title">{t('home.recent.title')}</span>
-              <span className="cm-muted" style={{ fontSize: 12 }}>{t('common.items', { n: formatCount(data?.recent.length ?? 0) })}</span>
-            </div>
-            <div className="cm-stack" style={{ gap: 4, marginTop: 10 }}>
-              {((data?.recent ?? []) as ConversationListItem[]).slice(0, 5).map((item) => (
-                <button key={item.channelId + item.threadId} className="cm-list-item" onClick={() => onOpenConversation(item)}>
-                  <div className="cm-row-between">
-                    <span className="cm-truncate" style={{ fontWeight: 600, fontSize: 13 }}>{truncate(item.title, 50)}</span>
-                    <span className="cm-muted" style={{ fontSize: 11 }}>{item.messageCount}</span>
-                  </div>
-                  <div className="cm-truncate cm-muted" style={{ fontSize: 12 }}>{truncate(item.preview, 90)}</div>
-                  <div className="cm-muted" style={{ fontSize: 11 }}>{t('library.size', { bytes: formatBytes(item.byteSize) })}</div>
-                </button>
-              ))}
-              {(data?.recent ?? []).length === 0 ? <EmptyState icon="reminder" title={t('home.recent.empty')} /> : null}
-            </div>
-          </div>
         </>
       )}
     </div>

@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { useI18n } from '../hooks/useI18n'
 import { truncate } from '../lib/format'
+import { stripSystemInjection } from '@shared/text'
 import { Badge } from './Badge'
 import { Button } from './Button'
 
@@ -45,7 +46,9 @@ export function RecentActivityList({ items, onSelect, onViewAll }: RecentActivit
                   <Badge kind="primary">{item.channelId}</Badge>
                 </span>
               </div>
-              <div className="cm-truncate cm-muted" style={{ fontSize: 12 }}>{truncate(item.excerpt, 80)}</div>
+              <div className="cm-truncate cm-muted" style={{ fontSize: 12 }}>
+                {truncate(stripSystemInjection(item.excerpt).replace(/^(User|Assistant|用户|助手)\n?/i, '').trim(), 80)}
+              </div>
               <div className="cm-muted" style={{ fontSize: 11 }}>{item.time}</div>
             </button>
           ))}
