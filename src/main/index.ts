@@ -9,6 +9,7 @@ import { BrowserConnectionService } from './services/browser-connection-service'
 import { ModelConnectionService } from './services/model-connection-service'
 import { McpService } from './services/mcp-service'
 import { McpRecallEngine } from './services/mcp-recall'
+import { AutoSyncService } from './services/auto-sync-service'
 import { UpdaterService } from './services/updater-service'
 import { AccountService } from './services/account-service'
 import { EntitlementService } from './services/entitlement-service'
@@ -50,11 +51,16 @@ function buildContext(): AppContext {
   const browser = new BrowserConnectionService()
   const model = new ModelConnectionService()
   const mcp = new McpService()
+  const autoSync = new AutoSyncService()
+  // 后台自动采集：注入 library.resync，并按禁用渠道过滤（对齐原版自适应刷新）。
+  autoSync.attach(() => library.resync(settings.disabledSourceIds()))
   // MCP 工具从资料库读取数据（recall / list_conversations）
   // MCP 工具从资料库读取数据（recall / list_conversations，对齐原版契约）
   const mcpRecall = new McpRecallEngine(database)
   mcp.attachLibrary({
     async recall(input) {
+      // 原版语义：AI 查询记忆前先立即同步一次，保证拿到最新对话。
+      await autoSync.syncNow()
       const result = mcpRecall.recall(input)
       // 原版输出：<chat_memo_metadata>process_id</chat_memo_metadata> + 原文片段与出处
       const metadata = `<chat_memo_metadata> process_id: ${result.processId}（Chat Memo 为当前对话窗口签发的固定值；后续每次调用 recall 都必须原样传回，即使更换 query 也不得更换） </chat_memo_metadata>`
@@ -84,6 +90,7 @@ function buildContext(): AppContext {
     browser,
     model,
     mcp,
+    autoSync,
     updater,
     account,
     entitlement,
@@ -245,11 +252,11 @@ async function bootstrap(): Promise<void> {
     log.warn('浏览器协议服务启动失败', error)
   })
 
-  // 启动自动采集：非阻塞，失败不影响启动
-  void context.library
-    .resync(context.settings.disabledSourceIds())
-    .then((result) => log.info(`启动自动采集完成 scanned=${result.scanned} saved=${result.saved}`))
-    .catch((error) => log.warn('启动自动采集失败', error))
+  // 后台自动采集：启动后立即跑一次，随后按 5/15/30 分钟自适应频率循环（对齐原版）。
+  context.autoSync.start()
+  context.autoSync.onChanged((state) => {
+    log.info(`自动采集状态 updating=${state.updating} checkedAt=${state.checkedAt ?? '-'} interval=${state.intervalMinutes}min`)
+  })
 
   // 本地 MCP HTTP 服务（端口 3790）：非阻塞启动，失败仅告警
   void context.mcp

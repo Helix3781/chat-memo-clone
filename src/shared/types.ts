@@ -594,6 +594,26 @@ export interface SourceSettingState {
   todayConversations: number
 }
 
+/** 后台自动采集状态（对齐原版「后台每 5/15/30 分钟自适应更新」）。 */
+export interface AutoSyncState {
+  /** 是否已启用后台自动采集。 */
+  enabled: boolean
+  /** 是否正在执行一次采集。 */
+  updating: boolean
+  /** 上次完成时间（ISO）。 */
+  checkedAt: string | null
+  /** 下次计划时间（ISO）。 */
+  nextAt: string | null
+  /** 当前档位（分钟）：5 / 15 / 30。 */
+  intervalMinutes: number
+  /** 上次扫描到的会话数。 */
+  lastScanned: number
+  /** 上次新写入的会话数。 */
+  lastSaved: number
+  /** 距离上次完成的毫秒数。 */
+  ageMs: number | null
+}
+
 /** 本机已检测到的 AI 智能体（"跨 AI 沟通 / 接着聊"的可选目标）。 */
 export interface LocalAgent {
   id: ChannelId

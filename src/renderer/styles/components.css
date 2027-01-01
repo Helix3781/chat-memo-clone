@@ -1023,3 +1023,6 @@
   width: 24px; height: 24px; border-radius: 50%;
   background: var(--cm-primary-soft); color: var(--cm-primary);
 }
+.cm-statusbar__meta { flex: none; color: var(--cm-text-muted); font-size: 11px; }
+.cm-statusbar__refresh { display: inline-flex; align-items: center; justify-content: center; padding: 2px; border: none; background: transparent; color: inherit; cursor: pointer; border-radius: 4px; }
+.cm-statusbar__refresh:hover { background: var(--cm-bg-hover); }

@@ -477,7 +477,10 @@ const en = {
   'status.connected': '{n} AIs connected',
   'status.sourcesOffline': 'Conversation sources are offline',
   'status.sourcesPartiallyOffline': 'Some conversation sources are offline',
-  'status.offlineSource': '{name} is offline'
+  'status.offlineSource': '{name} is offline',
+  'status.refreshNow': 'Refresh now',
+  'status.updating': 'Updating…',
+  'status.autoRefresh': 'Refreshes automatically every 5/15/30 minutes in the background; you can also refresh manually.',
 } satisfies Record<Messages, string>
 
 export default en

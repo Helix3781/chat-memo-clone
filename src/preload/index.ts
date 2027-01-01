@@ -25,7 +25,8 @@ import {
   UPDATER_CHANNELS,
   USER_ENVIRONMENT_CHANNELS,
   SOURCES_CHANNELS,
-  CLOUD_SYNC_CHANNELS
+  CLOUD_SYNC_CHANNELS,
+  AUTO_SYNC_CHANNELS
 } from '@shared/ipc'
 
 /**
@@ -149,6 +150,8 @@ const api = {
   getUserEnvironmentSnapshot: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.snapshot),
   getLocalAgents: () => ipcRenderer.invoke(USER_ENVIRONMENT_CHANNELS.localAgents),
   getSourcesState: () => ipcRenderer.invoke(SOURCES_CHANNELS.state),
+  getAutoSyncState: () => ipcRenderer.invoke(AUTO_SYNC_CHANNELS.state),
+  runAutoSync: () => ipcRenderer.invoke(AUTO_SYNC_CHANNELS.sync),
   getCloudSync: () => ipcRenderer.invoke(CLOUD_SYNC_CHANNELS.get),
   setCloudSync: (enabled: boolean) => ipcRenderer.invoke(CLOUD_SYNC_CHANNELS.set, enabled),
   toggleSource: (id: string, enabled: boolean) => ipcRenderer.invoke(SOURCES_CHANNELS.toggle, id, enabled),
@@ -201,6 +204,7 @@ const events = {
     subscribe(MODEL_CONNECTION_CHANNELS.changed, listener),
   onLocalMcpChanged: (listener: Listener) => subscribe(LOCAL_MCP_CHANNELS.changed, listener),
   onSourcesChanged: (listener: Listener) => subscribe(SOURCES_CHANNELS.changed, listener),
+  onAutoSyncChanged: (listener: Listener) => subscribe(AUTO_SYNC_CHANNELS.changed, listener),
   onRemoteMcpChanged: (listener: Listener) => subscribe(REMOTE_MCP_CHANNELS.changed, listener),
   onBrowserConnectionChanged: (listener: Listener) =>
     subscribe(BROWSER_CONNECTION_CHANNELS.changed, listener),

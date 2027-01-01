@@ -2,13 +2,18 @@
 import { useMemo } from 'react'
 import { useI18n } from '../hooks/useI18n'
 import { useInvoke, useSubscribe } from '../hooks/useBridge'
-import type { SourceSettingState } from '@shared/types'
+import type { SourceSettingState, AutoSyncState } from '@shared/types'
+import { call } from '../lib/bridge'
 import { Icon } from './Icon'
 
 export function SourceStatusBar() {
   const { t } = useI18n()
   const sources = useInvoke((api) => api.getSourcesState(), [])
   useSubscribe((events, handler) => events.onSourcesChanged(handler), () => sources.reload(), true)
+
+  const auto = useInvoke((api) => api.getAutoSyncState(), [])
+  useSubscribe((events, handler) => events.onAutoSyncChanged(handler), () => auto.reload(), true)
+  const sync = auto.data as AutoSyncState | undefined
 
   const list = (sources.data ?? []) as SourceSettingState[]
   const enabled = useMemo(() => list.filter((s) => s.enabled), [list])
@@ -31,10 +36,15 @@ export function SourceStatusBar() {
   const detail = offline.map((s) => t('status.offlineSource', { name: s.label })).join('；')
 
   return (
-    <div className={`cm-statusbar cm-statusbar--${state}`} title={detail || label}>
+    <div className={`cm-statusbar cm-statusbar--${state}`} title={[detail, t('status.autoRefresh')].filter(Boolean).join('；')}>
       <span className="cm-statusbar__dot" />
-      <span className="cm-statusbar__label">{label}</span>
-      <Icon name="refresh" size={13} className="cm-statusbar__icon" />
+      <span className="cm-statusbar__label">{sync?.updating ? t('status.updating') : label}</span>
+      {sync?.checkedAt ? (
+        <span className="cm-statusbar__meta">{t('status.autoRefresh')}</span>
+      ) : null}
+      <button className="cm-statusbar__refresh" onClick={() => void call((api) => api.runAutoSync())} title={t('status.refreshNow')}>
+        <Icon name="refresh" size={13} className={sync?.updating ? 'cm-icon--spin' : undefined} />
+      </button>
     </div>
   )
 }
