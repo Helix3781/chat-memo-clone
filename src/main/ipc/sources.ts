@@ -11,8 +11,8 @@ export function registerSourcesHandlers(context: AppContext): void {
     const disabled = new Set(context.settings.disabledSourceIds())
     const detected = new Map(detectLocalAgents().map((a) => [a.id, a.detected]))
     const stats = new Map(context.library.channelTodayStats().map((s) => [s.channelId, s]))
-    // 说明：单会话级「无法读取」计数需要逐渠道扫描统计，曾导致采集阻塞，暂置 0（占位，不影响其它采集）。
-    const unreadable = new Map<string, number>()
+    // 说明：无法读取的计数在解析过程中上报（对齐原版），非扫描统计，无采集阻塞风险。
+    const unreadable = context.library.unreadableCounts()
     return listSources().map((s) => {
       const st = stats.get(s.id)
       const isDetected = detected.get(s.id) ?? false

@@ -1,4 +1,4 @@
-import { BaseSource, type SourceConversation, type SourceDescriptor } from './types'
+import { BaseSource, type SourceConversation, type SourceDescriptor, type SourceRunContext } from './types'
 import type { ChannelId } from '@shared/types'
 
 /**
@@ -19,11 +19,21 @@ export class DeepSeekHarnessSource extends BaseSource {
       'AppData/Local/DeepSeekHarness',
       'AppData/Roaming/@deepseek-ai'
     ],
-    fileSuffixes: ['.json', '.jsonl'],
+    fileSuffixes: ['.json', '.jsonl', '.zstd'],
     incremental: true
   }
 
-  protected async parse(file: string): Promise<SourceConversation[]> {
+  protected async parse(file: string, context: SourceRunContext): Promise<SourceConversation[]> {
+    // 对齐原版：无法读取的计数在解析过程中上报（不回头扫描目录，避免阻塞）。
+    // session.v4.jsonl.zstd 是多帧 zstd 压缩流，当前解析器不支持整文件读取，
+    // 发现即上报为「无法读取的会话」。
+    if (file.toLowerCase().endsWith('.zstd')) {
+      if (context.unreadableByChannel) {
+        const id = this.descriptor.id
+        context.unreadableByChannel.set(id, (context.unreadableByChannel.get(id) ?? 0) + 1)
+      }
+      return []
+    }
     return this.parseGeneric(file)
   }
 }

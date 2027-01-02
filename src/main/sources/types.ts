@@ -31,6 +31,11 @@ export interface SourceRunContext {
   onConversation?: (conversation: SourceConversation) => void | Promise<void>
   /** 覆盖候选根目录（测试用）。 */
   roots?: string[]
+  /**
+   * 解析过程中上报的「发现但无法读取」的会话数（按渠道）。
+   * 对齐原版：在解析时顺带统计，不做额外目录扫描，避免阻塞采集。
+   */
+  unreadableByChannel?: Map<ChannelId, number>
 }
 
 export interface SourceDescriptor {

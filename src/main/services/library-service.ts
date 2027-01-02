@@ -57,6 +57,8 @@ export class LibraryService {
   private grokHistoryJob: { cancel(): void } | null = null
   private lastSyncAt: string | null = null
   private activeJobs = 0
+  /** 最近一次扫描中各渠道「发现但无法读取」的会话数（解析过程中顺带上报，无额外目录扫描）。 */
+  private unreadableByChannel: Map<ChannelId, number> = new Map()
 
   constructor(private readonly database: DatabaseService) {
     this.events.setMaxListeners(64)
@@ -503,6 +505,7 @@ export class LibraryService {
           this.saveConversation(conversation)
         }
       })
+      this.unreadableByChannel = result.unreadableByChannel
       this.lastSyncAt = new Date().toISOString()
       this.emitChanged('resync')
       return { scanned: result.scanned, saved: result.saved }
@@ -511,7 +514,10 @@ export class LibraryService {
     }
   }
 
-  /** 最近一次扫描中各渠道「发现但无法读取」的会话数。 */
+  /** 最近一次扫描中各渠道「发现但无法读取」的会话数（对齐原版：解析时顺带统计，无额外扫描）。 */
+  unreadableCounts(): ReadonlyMap<ChannelId, number> {
+    return this.unreadableByChannel
+  }
 
   /** 手动刷新：重建 FTS 索引并重算统计。 */
   refresh(): { rebuilt: boolean; conversations: number } {

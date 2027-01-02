@@ -76,21 +76,29 @@ export async function runSource(
 /** 运行全部采集源。 */
 export async function runAllSources(
   context: SourceRunContext = {}
-): Promise<{ scanned: number; saved: number; conversations: SourceConversation[] }> {
+): Promise<{
+  scanned: number
+  saved: number
+  conversations: SourceConversation[]
+  unreadableByChannel: Map<ChannelId, number>
+}> {
   const conversations: SourceConversation[] = []
+  // 对齐原版：无法读取的计数在解析过程中顺带上报，不做额外目录扫描。
+  const unreadableByChannel = context.unreadableByChannel ?? new Map<ChannelId, number>()
+  const runContext: SourceRunContext = { ...context, unreadableByChannel }
   const skip = new Set(context.skipSourceIds ?? [])
   for (const source of SOURCES) {
     if (context.signal?.aborted) break
     if (skip.has(source.descriptor.id as string)) continue
     try {
-      const found = await source.run(context)
+      const found = await source.run(runContext)
       conversations.push(...found)
     } catch {
       // 单个来源失败不影响其它来源
       continue
     }
   }
-  return { scanned: conversations.length, saved: conversations.length, conversations }
+  return { scanned: conversations.length, saved: conversations.length, conversations, unreadableByChannel }
 }
 
 export type { SourceConversation, SourceRunContext }
