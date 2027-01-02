@@ -9,8 +9,6 @@ export interface TodayPanelProps {
   yesterdayDelta: number
   /** 今日新会话数。 */
   todayConversations: number
-  /** 总消息数。 */
-  totalMessages: number
   /** 近 14 天每日消息数（迷你柱状图）。 */
   trend?: number[]
   /** 跨 AI 互通：已接入的本机 AI 图标链。 */
@@ -25,7 +23,6 @@ export function TodayPanel({
   todayMessages,
   yesterdayDelta,
   todayConversations,
-  totalMessages,
   trend = [],
   interopIcons = [],
   interopPro = false,
@@ -104,7 +101,6 @@ export function TodayPanel({
             </button>
           </div>
           <div className="cm-muted" style={{ fontSize: 12 }}>{t('home.today.interopDesc')}</div>
-          <div className="cm-muted" style={{ fontSize: 12 }}>{t('home.today.totalMessages')}：{totalMessages}</div>
         </div>
       </div>
     </div>

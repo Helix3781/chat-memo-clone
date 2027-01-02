@@ -456,7 +456,7 @@ const zhCN = {
   'status.offlineSource': '{name} 已离线',
   'status.refreshNow': '马上更新',
   'status.updating': '正在更新…',
-  'status.autoRefresh': '后台每 5/15/30 分钟自适应频率更新，也可手动更新',
+  'status.autoRefresh': '后台每 5/15/30 分钟自适应更新，也可手动更新',
 
   /* ---- 导入 / 导出 ---- */
   'import.title': '导入 / 导出',

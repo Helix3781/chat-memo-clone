@@ -34,9 +34,10 @@ export function SourceStatusBar() {
         : t('status.sourcesOffline')
 
   const detail = offline.map((s) => t('status.offlineSource', { name: s.label })).join('；')
+  const tip = [label, detail, t('status.autoRefresh')].filter(Boolean).join('；')
 
   return (
-    <div className={`cm-statusbar cm-statusbar--${state}`} title={[detail, t('status.autoRefresh')].filter(Boolean).join('；')}>
+    <div className={`cm-statusbar cm-statusbar--${state}`} title={tip}>
       <span className="cm-statusbar__dot" />
       <span className="cm-statusbar__label">{sync?.updating ? t('status.updating') : label}</span>
       {sync?.checkedAt ? (
