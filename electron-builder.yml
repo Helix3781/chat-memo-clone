@@ -8,9 +8,12 @@ files:
   - out/**/*
   - package.json
   - '!**/*.map'
+# better-sqlite3 已预编译为 Electron 33.4.11 (ABI 130) 二进制，跳过 node-gyp 现场重编。
+npmRebuild: false
 asar: true
 asarUnpack:
   - resources/**
+  - '**/*.node'
 win:
   target:
     - target: nsis
@@ -29,5 +32,6 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: Chat Memo Clone
 publish:
-  provider: generic
-  url: https://chatmemo-clone.local/desktop/updates/
+  provider: github
+  owner: Helix3781
+  repo: chat-memo-clone
