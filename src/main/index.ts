@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Tray, Menu, nativeImage, shell } from 'electron'
+import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { getDatabase, closeDatabase } from './db'
@@ -24,6 +25,18 @@ import type { AppContext } from './ipc/context'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const log = createLogger('main')
+
+/** MCP 调用方（/mcp/<caller>）到展示名的映射。 */
+const RECALL_CALLER_LABELS: Record<string, string> = {
+  codex: 'ChatGPT（Codex）',
+  'claude-code': 'Claude Code',
+  workbuddy: 'WorkBuddy',
+  'deepseek-harness': 'DeepSeek Harness',
+  zcode: 'ZCode',
+  antigravity: 'Antigravity',
+  'qwen-work': '千问办公',
+  local: '本机 MCP'
+}
 
 const APP_NAME = 'Chat Memo Clone'
 const isDev = !app.isPackaged
@@ -60,10 +73,33 @@ function buildContext(): AppContext {
   // MCP 工具从资料库读取数据（recall / list_conversations，对齐原版契约）
   const mcpRecall = new McpRecallEngine(database)
   mcp.attachLibrary({
-    async recall(input) {
+    async recall(input, context) {
       // 原版语义：AI 查询记忆前先立即同步一次，保证拿到最新对话。
       await autoSync.syncNow()
       const result = mcpRecall.recall(input)
+      // 记录取用活动（跨 AI 互通页的「今天取用 N 次」统计来源，对齐原版 recall 活动）。
+      try {
+        const callerId = (context?.caller || 'local').trim() || 'local'
+        recall.upsertCaller({ callerId, name: RECALL_CALLER_LABELS[callerId] ?? callerId, iconUrl: null })
+        recall.openContext(result.processId, callerId)
+        if (result.excerpts.length) {
+          const prepared = recall.prepare({
+            processId: result.processId,
+            requestId: randomUUID(),
+            query: input.query,
+            expanded: result.queries,
+            evidence: result.excerpts.map((e) => ({
+              channelId: e.conversationId.channelId,
+              threadId: e.conversationId.threadId,
+              title: e.conversationId.title,
+              turns: [{ role: e.role, text: e.text, time: e.timestamp }]
+            }))
+          })
+          recall.commit(prepared.preparedId)
+        }
+      } catch (error) {
+        log.warn('记录 recall 取用活动失败', error)
+      }
       // 原版输出：<chat_memo_metadata>process_id</chat_memo_metadata> + 原文片段与出处
       const metadata = `<chat_memo_metadata> process_id: ${result.processId}（Chat Memo 为当前对话窗口签发的固定值；后续每次调用 recall 都必须原样传回，即使更换 query 也不得更换） </chat_memo_metadata>`
       const body = result.excerpts.length

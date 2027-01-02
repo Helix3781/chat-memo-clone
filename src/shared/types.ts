@@ -410,6 +410,8 @@ export interface LocalMcpState {
   serverName: string
   version: string
   updatedAt: IsoDateTime
+  /** 已在「跨 AI 互通」里开启接入的本机 AI 目标 id（如 codex / workbuddy）。 */
+  targets?: string[]
 }
 
 /** 本地 MCP 客户端配置文件（`mcp.json`）。 */

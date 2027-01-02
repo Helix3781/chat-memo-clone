@@ -124,7 +124,8 @@ const api = {
 
   // ---- MCP ----
   getLocalMcpState: () => ipcRenderer.invoke(LOCAL_MCP_CHANNELS.state),
-  takeLocalMcp: (requester?: string) => ipcRenderer.invoke(LOCAL_MCP_CHANNELS.taking, requester),
+  takeLocalMcp: (requester?: string | { targetId: string; enabled: boolean }) =>
+    ipcRenderer.invoke(LOCAL_MCP_CHANNELS.taking, requester),
   getRemoteMcpState: () => ipcRenderer.invoke(REMOTE_MCP_CHANNELS.state),
   refreshRemoteMcp: () => ipcRenderer.invoke(REMOTE_MCP_CHANNELS.refresh),
   createRemoteMcpToken: (label: string) =>

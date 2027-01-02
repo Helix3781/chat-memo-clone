@@ -1,8 +1,10 @@
 import http from 'node:http'
 import { EventEmitter } from 'node:events'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { AppError } from '../util/errors'
 import { createLogger } from '../util/logger'
-import { localMcpConfigPath } from '../util/paths'
+import { localMcpConfigPath, localMcpTargetsPath } from '../util/paths'
 import { atomicWriteJson, readJsonFile } from '../util/atomic-write'
 import {
   MCP_TOOLS,
@@ -18,8 +20,13 @@ const log = createLogger('mcp')
 /** 原版契约常量（HTTP JSON-RPC，端口 3790，工具 recall + list_conversations）。 */
 export { MCP_TOOLS, MCP_SERVER_NAME, MCP_SERVER_VERSION, LOCAL_MCP_PORT }
 
+/** 工具调用上下文：caller 来自 HTTP 路径 `/mcp/<caller>`。 */
+export interface McpToolContext {
+  caller: string
+}
+
 export interface McpToolHandler {
-  (input: Record<string, unknown>): Promise<unknown>
+  (input: Record<string, unknown>, context?: McpToolContext): Promise<unknown>
 }
 
 /** JSON-RPC 请求体。 */
@@ -44,14 +51,17 @@ export class McpService {
   private takenBy: string | null = null
   private tools = new Map<string, McpToolHandler>()
   private library: McpLibraryAdapter | null = null
+  /** 已开启「接入」的本机 AI 目标（跨 AI 互通页的开关，持久化到 mcp-targets.json）。 */
+  private targets = new Set<string>()
 
   constructor() {
     this.events.setMaxListeners(16)
-    this.tools.set('recall', async (input: Record<string, unknown>) =>
-      this.requireLibrary().recall(toRecallInput(input))
+    for (const id of loadTargets()) this.targets.add(id)
+    this.tools.set('recall', async (input: Record<string, unknown>, context?: McpToolContext) =>
+      this.requireLibrary().recall(toRecallInput(input), context)
     )
-    this.tools.set('list_conversations', async (input: Record<string, unknown>) =>
-      this.requireLibrary().listConversations(toListInput(input))
+    this.tools.set('list_conversations', async (input: Record<string, unknown>, context?: McpToolContext) =>
+      this.requireLibrary().listConversations(toListInput(input), context)
     )
   }
 
@@ -87,8 +97,25 @@ export class McpService {
       toolCount: MCP_TOOLS.length,
       serverName: MCP_SERVER_NAME,
       version: MCP_SERVER_VERSION,
+      targets: [...this.targets],
       updatedAt: new Date().toISOString()
     }
+  }
+
+  /** 开启 / 关闭某个本机 AI 的互通接入（跨 AI 互通页的开关）。 */
+  setTarget(targetId: string, enabled: boolean): { targets: string[] } {
+    const id = targetId.trim()
+    if (!id) throw new AppError('invalid_input', '目标 AI 不能为空')
+    if (enabled) this.targets.add(id)
+    else this.targets.delete(id)
+    saveTargets([...this.targets])
+    this.emitChanged()
+    return { targets: [...this.targets] }
+  }
+
+  /** 是否已开启接入。 */
+  hasTarget(targetId: string): boolean {
+    return this.targets.has(targetId)
   }
 
   /** 注册工具实现（可覆盖默认）。 */
@@ -211,7 +238,7 @@ export class McpService {
         })
         return
       }
-      const reply = await this.handleRpc(request)
+      const reply = await this.handleRpc(request, callerFromPath(req.url ?? ''))
       if (reply) jsonReply(200, reply)
       else jsonReply(204, {})
     })
@@ -221,12 +248,15 @@ export class McpService {
    * 处理一条 JSON-RPC 2.0 请求（HTTP 传输）。
    * 返回响应对象；通知（无 id）返回 null。
    */
-  async handleRpc(request: {
-    jsonrpc?: string
-    id?: string | number | null
-    method?: string
-    params?: Record<string, unknown>
-  }): Promise<Record<string, unknown> | null> {
+  async handleRpc(
+    request: {
+      jsonrpc?: string
+      id?: string | number | null
+      method?: string
+      params?: Record<string, unknown>
+    },
+    caller?: string
+  ): Promise<Record<string, unknown> | null> {
     const { id, method, params } = request
     if (!method) return null
     const isNotification = id === undefined || id === null
@@ -256,7 +286,10 @@ export class McpService {
           return fail(-32601, `未知工具：${name}`)
         }
         try {
-          const result = await handler((params?.arguments as Record<string, unknown>) ?? {})
+          const result = await handler(
+            (params?.arguments as Record<string, unknown>) ?? {},
+            { caller: caller || 'local' }
+          )
           return reply({ content: [{ type: 'text', text: JSON.stringify(result) }] })
         } catch (error) {
           return fail(-32603, error instanceof Error ? error.message : String(error))
@@ -296,5 +329,37 @@ function toListInput(input: Record<string, unknown>): ListConversationsInput {
     sources: Array.isArray(input.sources)
       ? input.sources.filter((v): v is string => typeof v === 'string')
       : undefined
+  }
+}
+
+/** 从 `/mcp/<caller>` 路径解析调用方名称。 */
+function callerFromPath(url: string): string {
+  const segment = url.split('?')[0]?.split('/')[2] ?? ''
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}
+
+/** 读取已接入目标（容忍文件缺失 / 损坏）。 */
+function loadTargets(): string[] {
+  try {
+    const raw = readFileSync(localMcpTargetsPath(), 'utf8')
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** 写入已接入目标。 */
+function saveTargets(targets: string[]): void {
+  const file = localMcpTargetsPath()
+  try {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, JSON.stringify(targets, null, 2), 'utf8')
+  } catch (error) {
+    log.warn('写入 mcp-targets.json 失败', error)
   }
 }

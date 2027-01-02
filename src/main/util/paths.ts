@@ -78,6 +78,11 @@ export function localMcpConfigPath(): string {
   return join(dataRoot(), 'mcp.json')
 }
 
+/** 本地 MCP 已接入的本机 AI 目标（互通开关状态）。 */
+export function localMcpTargetsPath(): string {
+  return join(dataRoot(), 'mcp-targets.json')
+}
+
 /** 采集来源扫描缓存目录。 */
 export function sourceScanCacheDir(): string {
   return join(dataRoot(), 'source-scan-cache')

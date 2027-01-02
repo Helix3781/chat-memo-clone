@@ -132,6 +132,6 @@ export interface ListConversationsInput {
 
 /** 资料库读取适配器（McpService 通过它访问 library，避免循环依赖）。 */
 export interface McpLibraryAdapter {
-  recall(input: RecallInput): Promise<unknown>
-  listConversations(input: ListConversationsInput): Promise<unknown>
+  recall(input: RecallInput, context?: { caller: string }): Promise<unknown>
+  listConversations(input: ListConversationsInput, context?: { caller: string }): Promise<unknown>
 }
