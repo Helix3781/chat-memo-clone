@@ -492,6 +492,7 @@ const en = {
   'status.sourcesOffline': 'Conversation sources are offline',
   'status.sourcesPartiallyOffline': 'Some conversation sources are offline',
   'status.offlineSource': '{name} is offline',
+  'status.unreadableSource': '{n} conversations in {name} cannot be read right now',
   'status.refreshNow': 'Refresh now',
   'status.updating': 'Updating…',
   'status.autoRefresh': 'Refreshes automatically every 5/15/30 minutes in the background; you can also refresh manually.',

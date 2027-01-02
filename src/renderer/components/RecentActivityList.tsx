@@ -39,11 +39,15 @@ export function RecentActivityList({ items, onSelect, onViewAll }: RecentActivit
         <div className="cm-stack" style={{ gap: 2 }}>
           {items.map((item) => (
             <button key={item.id} className="cm-list-item" onClick={() => onSelect(item)}>
-              <div className="cm-row-between">
-                <span className="cm-truncate" style={{ fontWeight: 600, fontSize: 13 }}>{truncate(item.title, 40)}</span>
-                <span className="cm-row" style={{ gap: 6 }}>
-                  {typeof item.turns === 'number' && item.turns > 0 ? <Badge kind="primary">{t('home.recent.turns', { n: item.turns })}</Badge> : null}
-                  <Badge kind="primary">{item.channelId}</Badge>
+              <div className="cm-recent-row">
+                <span className="cm-recent-row__title">{item.title}</span>
+                <span className="cm-recent-row__badges">
+                  {typeof item.turns === 'number' && item.turns > 0 ? (
+                    <Badge kind="primary" className="cm-recent-row__badge--turns">{t('home.recent.turns', { n: item.turns })}</Badge>
+                  ) : null}
+                  <Badge kind="primary" className="cm-recent-row__badge">
+                    <span className="cm-truncate">{item.channelId}</span>
+                  </Badge>
                 </span>
               </div>
               <div className="cm-truncate cm-muted" style={{ fontSize: 12 }}>

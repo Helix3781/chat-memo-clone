@@ -592,6 +592,8 @@ export interface SourceSettingState {
   todayMessages: number
   /** 今日该渠道活跃会话数。 */
   todayConversations: number
+  /** 最近一次扫描中发现但无法读取的会话数（真实统计）。 */
+  unreadableConversations: number
 }
 
 /** 今日记忆里单个会话的摘要。 */

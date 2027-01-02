@@ -31,7 +31,11 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
   const [query, setQuery] = useState('')
   const [matchIndex, setMatchIndex] = useState(0)
 
-  const turns: Turn[] = detail?.turns ?? []
+  // 系统注入不属于对话内容，仅在阅读界面过滤；用户/助手消息原样保留。
+  const turns: Turn[] = useMemo(
+    () => (detail?.turns ?? []).filter((turn) => turn.role !== 'system'),
+    [detail?.turns]
+  )
   const matches = useMemo(() => {
     if (query.length < 3) return []
     const found: number[] = []

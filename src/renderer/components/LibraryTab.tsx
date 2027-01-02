@@ -2,9 +2,8 @@
 import { useEffect, useState } from 'react'
 import type { ConversationDetail, ConversationListItem } from '@shared/types'
 import { useI18n } from '../hooks/useI18n'
-import { useInvoke } from '../hooks/useBridge'
+import { useInvoke, useSubscribe } from '../hooks/useBridge'
 import { call } from '../lib/bridge'
-import { LibraryList } from './LibraryList'
 import { LibrarySidebar } from './LibrarySidebar'
 import { ConversationSurface } from './ConversationSurface'
 import { ConversationListDialog } from './ConversationListDialog'
@@ -19,7 +18,6 @@ export interface LibraryTabProps {
 
 export function LibraryTab({ onOpenSearch, openRequest, onOpenRequestHandled }: LibraryTabProps) {
   const { t } = useI18n()
-  const [tab, setTab] = useState<'list' | 'read'>('list')
   const [current, setCurrent] = useState<ConversationListItem | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
@@ -31,9 +29,19 @@ export function LibraryTab({ onOpenSearch, openRequest, onOpenRequestHandled }: 
   )
   const detail = read.data as ConversationDetail | undefined
 
+  // 后台自动采集 / 导入 / 同步落库后自动刷新左栏列表与右栏详情（与首页同步）。
+  useSubscribe((events, handler) => events.onLibraryChanged(handler), () => {
+    list.reload()
+    read.reload()
+  }, true)
+
+  // 打开记录页时默认选中列表第一条，右栏直接显示会话详情（对齐参考产品）。
+  useEffect(() => {
+    if (!current && items.length) setCurrent(items[0])
+  }, [current, items])
+
   const open = (item: ConversationListItem): void => {
     setCurrent(item)
-    setTab('read')
   }
 
   // 消费外部打开请求（全局搜索结果 / 首页最近会话点击）
@@ -64,11 +72,7 @@ export function LibraryTab({ onOpenSearch, openRequest, onOpenRequestHandled }: 
           onOpen={open}
         />
         <div className="cm-lib__main">
-          {tab === 'list' ? (
-            <LibraryList items={items} onOpen={open} />
-          ) : (
-            <ConversationSurface detail={detail} loading={read.loading && Boolean(current)} onOpenList={() => setDialogOpen(true)} />
-          )}
+          <ConversationSurface detail={detail} loading={read.loading && Boolean(current)} onOpenList={() => setDialogOpen(true)} />
         </div>
       </div>
       <ConversationListDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onOpen={open} />

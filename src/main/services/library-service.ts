@@ -301,11 +301,11 @@ export class LibraryService {
       })
     }
     const turns = db
-      .prepare('SELECT seq, activity FROM turns WHERE chat = ? ORDER BY time, seq')
-      .all(`${channelId}:${threadId}`) as Array<{ seq: number; activity: string }>
+      .prepare('SELECT seq, time, activity FROM turns WHERE chat = ? ORDER BY time, seq')
+      .all(`${channelId}:${threadId}`) as Array<{ seq: number; time: number; activity: string }>
     return {
       ...toConversation(row),
-      turns: turns.map((turn) => decodeTurn(turn.seq, turn.activity))
+      turns: turns.map((turn) => decodeTurn(turn.seq, turn.time, turn.activity))
     }
   }
 
@@ -511,6 +511,8 @@ export class LibraryService {
     }
   }
 
+  /** 最近一次扫描中各渠道「发现但无法读取」的会话数。 */
+
   /** 手动刷新：重建 FTS 索引并重算统计。 */
   refresh(): { rebuilt: boolean; conversations: number } {
     const db = this.database.handle
@@ -671,12 +673,13 @@ function toListItem(row: Record<string, unknown>): ConversationListItem {
   }
 }
 
-function decodeTurn(seq: number, activity: string): Turn {
+function decodeTurn(seq: number, time: number, activity: string): Turn {
+  const timestamp = Number(time) || 0
   try {
     const parsed = JSON.parse(activity) as Turn
-    return { ...parsed, index: parsed.index ?? seq }
+    return { ...parsed, index: parsed.index ?? seq, time: timestamp || Number(parsed.time) || 0 }
   } catch {
-    return { index: seq, role: 'assistant', text: activity, time: 0 }
+    return { index: seq, role: 'assistant', text: activity, time: timestamp }
   }
 }
 

@@ -454,6 +454,7 @@ const zhCN = {
   'status.sourcesOffline': '对话源已离线，请检查',
   'status.sourcesPartiallyOffline': '部分对话源已离线，请检查',
   'status.offlineSource': '{name} 已离线',
+  'status.unreadableSource': '{name} 有 {n} 个会话暂时无法读取',
   'status.refreshNow': '马上更新',
   'status.updating': '正在更新…',
   'status.autoRefresh': '后台每 5/15/30 分钟自适应更新，也可手动更新',

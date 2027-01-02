@@ -506,6 +506,46 @@
   border-color: transparent;
 }
 
+/* 首页最近活动行：窄宽度下徽章不换行、渠道名省略、标题优先占满剩余空间 */
+.cm-recent-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.cm-recent-row__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.cm-recent-row__badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.cm-recent-row__badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 104px;
+  white-space: nowrap;
+}
+
+.cm-recent-row__badge--turns {
+  flex: none;
+  white-space: nowrap;
+}
+
 .cm-stat {
   padding: 14px;
   background: var(--cm-bg-elevated);

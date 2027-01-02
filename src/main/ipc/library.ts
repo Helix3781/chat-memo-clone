@@ -21,9 +21,7 @@ export function registerLibraryHandlers(context: AppContext): void {
   })
 
   handle(LIBRARY_CHANNELS.resync, async () => {
-    const result = await context.library.resync(context.settings.disabledSourceIds())
-    send(LIBRARY_CHANNELS.changed, { reason: 'resync' })
-    return result
+    return context.library.resync(context.settings.disabledSourceIds())
   })
 
   handle(LIBRARY_CHANNELS.grokHistoryStart, () => context.library.startGrokHistory())
@@ -54,6 +52,11 @@ export function registerLibraryHandlers(context: AppContext): void {
   handle(LIBRARY_CHANNELS.refresh, () => context.library.refresh())
 
   handle(LIBRARY_CHANNELS.changed, () => context.library.state())
+
+  // 资料库完成重扫/批量导入/刷新后统一推送一次变更（含后台自适应采集，跳过逐条 saved 风暴）。
+  context.library.onChanged((payload) => {
+    if (payload.reason !== 'saved') send(LIBRARY_CHANNELS.changed, payload)
+  })
 }
 
 function toLimit(value: unknown): number {

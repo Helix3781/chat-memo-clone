@@ -18,6 +18,7 @@ export function SourceStatusBar() {
   const list = (sources.data ?? []) as SourceSettingState[]
   const enabled = useMemo(() => list.filter((s) => s.enabled), [list])
   const offline = useMemo(() => enabled.filter((s) => s.offline), [enabled])
+  const unreadable = useMemo(() => enabled.filter((s) => s.unreadableConversations > 0), [enabled])
 
   // 三态：全部离线 / 部分离线 / 已接入
   const state: 'offline' | 'partial' | 'connected' = offline.length === 0
@@ -33,7 +34,10 @@ export function SourceStatusBar() {
         ? t('status.sourcesPartiallyOffline')
         : t('status.sourcesOffline')
 
-  const detail = offline.map((s) => t('status.offlineSource', { name: s.label })).join('；')
+  const detail = [
+    ...offline.map((s) => t('status.offlineSource', { name: s.label })),
+    ...unreadable.map((s) => t('status.unreadableSource', { name: s.label, n: s.unreadableConversations }))
+  ].join('；')
   const tip = [label, detail, t('status.autoRefresh')].filter(Boolean).join('；')
 
   return (
