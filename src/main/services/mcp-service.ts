@@ -13,6 +13,12 @@ import {
   LOCAL_MCP_PORT
 } from './mcp-library'
 import type { McpLibraryAdapter, RecallInput, ListConversationsInput } from './mcp-library'
+import {
+  AUTO_LOCAL_MCP_CLIENTS,
+  LocalMcpWiring,
+  isAutoLocalMcpClient,
+  type ClientWiringStatus
+} from './mcp-client-wiring'
 import type { LocalMcpState, McpClientConfig } from '@shared/types'
 
 const log = createLogger('mcp')
@@ -53,6 +59,8 @@ export class McpService {
   private library: McpLibraryAdapter | null = null
   /** 已开启「接入」的本机 AI 目标（跨 AI 互通页的开关，持久化到 mcp-targets.json）。 */
   private targets = new Set<string>()
+  /** 一键接入：各客户端真实配置文件（MCP 入口 + 配套 Skill）的写入/检查。 */
+  private readonly wiring = new LocalMcpWiring()
 
   constructor() {
     this.events.setMaxListeners(16)
@@ -88,8 +96,16 @@ export class McpService {
   }
 
   state(): LocalMcpState {
+    const running = this.server !== null
+    // 逐个已开启（或曾出错）的本机 AI 核验真实配置文件：MCP 入口是否已写、配套 Skill 是否已装。
+    const targetDetails: Record<string, ClientWiringStatus> = {}
+    for (const id of AUTO_LOCAL_MCP_CLIENTS) {
+      const enabled = this.targets.has(id)
+      if (!enabled && !this.wiring.issueOf(id)) continue
+      targetDetails[id] = this.wiring.inspect(id, enabled, running)
+    }
     return {
-      running: this.server !== null,
+      running,
       taken: this.taken,
       takenBy: this.takenBy,
       port: LOCAL_MCP_PORT,
@@ -98,19 +114,50 @@ export class McpService {
       serverName: MCP_SERVER_NAME,
       version: MCP_SERVER_VERSION,
       targets: [...this.targets],
+      targetDetails,
       updatedAt: new Date().toISOString()
     }
   }
 
-  /** 开启 / 关闭某个本机 AI 的互通接入（跨 AI 互通页的开关）。 */
-  setTarget(targetId: string, enabled: boolean): { targets: string[] } {
+  /**
+   * 开启 / 关闭某个本机 AI 的互通接入（跨 AI 互通页的开关）。
+   *
+   * 开启时把 MCP 入口写入该 AI 的真实配置文件并安装配套 Skill；
+   * 关闭时移除本机写入的条目（其它已接入客户端共享的 Skill 保留）。
+   */
+  setTarget(targetId: string, enabled: boolean): { targets: string[]; ok: boolean; error?: string } {
     const id = targetId.trim()
     if (!id) throw new AppError('invalid_input', '目标 AI 不能为空')
+    let ok = true
+    let error: string | undefined
     if (enabled) this.targets.add(id)
     else this.targets.delete(id)
     saveTargets([...this.targets])
+    if (isAutoLocalMcpClient(id)) {
+      if (enabled) {
+        if (this.server) {
+          ok = this.wiring.recordResult(id, this.wiring.connect(id))
+        } else {
+          ok = false
+          error = '本机互通服务尚未就绪，请稍后重试'
+          this.wiring.recordResult(id, { mcp: { ok: false, error }, skill: { ok: true } })
+        }
+      } else {
+        const preserveFor = AUTO_LOCAL_MCP_CLIENTS.filter((other) => other !== id && this.targets.has(other))
+        ok = this.wiring.recordResult(id, this.wiring.disconnect(id, { preserveFor }))
+      }
+      if (!ok) error = this.wiring.issueOf(id)
+    }
     this.emitChanged()
-    return { targets: [...this.targets] }
+    return { targets: [...this.targets], ok, ...(error ? { error } : {}) }
+  }
+
+  /** 启动后对账：已开启接入的本机 AI 重新确保配置与 Skill 就位（对齐原版 reconcileAccess）。 */
+  private reconcileTargets(): void {
+    for (const id of AUTO_LOCAL_MCP_CLIENTS) {
+      if (!this.targets.has(id)) continue
+      this.wiring.recordResult(id, this.wiring.connect(id))
+    }
   }
 
   /** 是否已开启接入。 */
@@ -145,6 +192,12 @@ export class McpService {
       await this.writeClientConfig()
     } catch {
       // 配置写失败不阻断服务
+    }
+    // 已开启接入的本机 AI：启动后对账一次（上次没写成功的在这里补上）。
+    try {
+      this.reconcileTargets()
+    } catch (error) {
+      log.warn('本机 AI 接入配置对账失败', error)
     }
     this.emitChanged()
     return this.state()

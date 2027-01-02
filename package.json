@@ -22,10 +22,11 @@
   },
   "dependencies": {
     "electron-updater": "6.8.11",
-    "node-sqlite3-wasm": "0.9.0",
     "jose": "6.2.13",
+    "node-sqlite3-wasm": "0.9.0",
     "smol-toml": "1.4.2",
     "ws": "8.21.0",
+    "yaml": "2.8.1",
     "yauzl": "3.4.0"
   },
   "devDependencies": {

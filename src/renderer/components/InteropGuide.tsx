@@ -120,10 +120,14 @@ export function InteropGuide(_props: InteropGuideProps): JSX.Element {
   }, [targets, sourceList])
 
   const [busy, setBusy] = useState<string | null>(null)
+  // 开关 = 一键接入：写入该 AI 的真实 MCP 配置文件并安装配套 Skill；失败时弹出原因。
   const setTarget = async (id: string, enabled: boolean): Promise<void> => {
     setBusy(id)
     try {
-      await call((api) => api.takeLocalMcp({ targetId: id, enabled }))
+      const result = (await call((api) => api.takeLocalMcp({ targetId: id, enabled }))) as
+        | { ok?: boolean; error?: string }
+        | undefined
+      if (result && result.ok === false) toast.push(result.error ?? t('common.error'), 'error')
       local.reload()
     } finally {
       setBusy(null)
@@ -135,9 +139,14 @@ export function InteropGuide(_props: InteropGuideProps): JSX.Element {
   const toggleAll = async (next: boolean): Promise<void> => {
     setBusy('*')
     try {
+      let lastError: string | undefined
       for (const item of LOCAL_TARGETS) {
-        await call((api) => api.takeLocalMcp({ targetId: item.id, enabled: next }))
+        const result = (await call((api) => api.takeLocalMcp({ targetId: item.id, enabled: next }))) as
+          | { ok?: boolean; error?: string }
+          | undefined
+        if (result && result.ok === false) lastError = result.error ?? lastError
       }
+      if (lastError) toast.push(lastError, 'error')
       local.reload()
     } finally {
       setBusy(null)
@@ -243,17 +252,16 @@ export function InteropGuide(_props: InteropGuideProps): JSX.Element {
             const on = taken(target.id)
             const used = todayCounts.get(target.id) ?? 0
             const stats = used > 0 ? t('interop.row.usedToday', { n: used }) : t('interop.row.noRequestsToday')
-            const sub = on
-              ? target.id === 'claude-code'
-                ? `${t('interop.row.claudeNote')} · ${stats}`
-                : stats
-              : ''
+            const detail = localState?.targetDetails?.[target.id]
+            // 对齐原版：接入后显示 note（如何生效）+ 今日取用统计；出问题优先显示问题。
+            const sub = !on ? '' : detail?.issue ?? [detail?.note, stats].filter(Boolean).join(' · ')
+            const warn = Boolean(detail?.issue)
             return (
               <div key={target.id} className="cm-interop-row">
                 <span className="cm-interop-row__icon"><ChannelGlyph id={target.id} /></span>
                 <span className="cm-interop-row__main">
                   <b>{target.name}</b>
-                  {sub ? <span title={sub}>{sub}</span> : null}
+                  {sub ? <span className={warn ? 'is-warn' : undefined} title={sub}>{sub}</span> : null}
                 </span>
                 <span className="cm-interop-row__cell">
                   <Switch

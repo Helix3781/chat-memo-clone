@@ -1692,6 +1692,7 @@
 .cm-interop-row__main { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .cm-interop-row__main b { font-size: 14px; font-weight: 600; color: var(--cm-text); }
 .cm-interop-row__main > span { font-size: 12.5px; color: var(--cm-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-interop-row__main > span.is-warn { color: var(--cm-danger); }
 .cm-interop-row__cell { flex: none; width: 60px; display: inline-flex; justify-content: center; align-items: center; }
 .cm-interop-manual { border-top: 0.5px solid var(--cm-border); }
 .cm-interop-row--manual { width: 100%; border: 0; background: none; text-align: left; font: inherit; color: var(--cm-text-muted); cursor: pointer; }

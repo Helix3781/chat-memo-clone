@@ -412,6 +412,11 @@ export interface LocalMcpState {
   updatedAt: IsoDateTime
   /** 已在「跨 AI 互通」里开启接入的本机 AI 目标 id（如 codex / workbuddy）。 */
   targets?: string[]
+  /** 各本机 AI 的一键接入状态：MCP 配置是否已写入配置文件、配套 Skill 是否已安装、提示/问题。 */
+  targetDetails?: Record<
+    string,
+    { mcpReady: boolean | null; skillReady: boolean | null; note?: string; issue?: string }
+  >
 }
 
 /** 本地 MCP 客户端配置文件（`mcp.json`）。 */
