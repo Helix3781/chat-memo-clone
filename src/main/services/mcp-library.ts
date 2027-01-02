@@ -12,6 +12,7 @@ export const MCP_SERVER_NAME = 'chatmemo'
 export const MCP_SERVER_VERSION = '1.0.18'
 export const RECALL_TOOL_NAME = 'recall'
 export const LIST_CONVERSATIONS_TOOL_NAME = 'list_conversations'
+export const GET_CONVERSATION_TOOL_NAME = 'get_conversation'
 
 /** 可选来源渠道（与本机采集渠道一致，值为 channel_id）。 */
 export const RECALL_SOURCE_IDS = [
@@ -110,6 +111,24 @@ export const MCP_TOOLS = [
       }
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  },
+  {
+    name: GET_CONVERSATION_TOOL_NAME,
+    description: [
+      '按精确的会话 ID（`channelId:threadId`，来自 list_conversations 或跨 AI 接着聊的 handoff）读取一条已保存会话的完整原文，用于精准接在该记录的最后一轮之后继续聊。',
+      '优先传 `handoff_id`（由 Chat Memo「在别的 AI 里接着聊」签发），会自动定位到对应的会话记录；也可直接传 `conversation_id`。',
+      '支持 from_turn / max_turns 分批读取历史；不要用关键词模糊检索替代本工具。'
+    ].join('\n'),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        conversation_id: { type: 'string', description: '精确会话 ID，格式 `channelId:threadId`' },
+        handoff_id: { type: 'string', description: 'Chat Memo 接续标识，自动解析到对应会话记录' },
+        from_turn: { type: 'integer', minimum: 1, description: '从第几轮开始读取（1 起，默认 1）' },
+        max_turns: { type: 'integer', minimum: 1, maximum: 500, description: '最多返回几轮（默认全部，最多 500）' }
+      }
+    },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
   }
 ] as const
 
@@ -130,8 +149,17 @@ export interface ListConversationsInput {
   sources?: string[]
 }
 
+/** 精准读取一条会话的输入。 */
+export interface GetConversationInput {
+  conversation_id?: string
+  handoff_id?: string
+  from_turn?: number
+  max_turns?: number
+}
+
 /** 资料库读取适配器（McpService 通过它访问 library，避免循环依赖）。 */
 export interface McpLibraryAdapter {
   recall(input: RecallInput, context?: { caller: string }): Promise<unknown>
   listConversations(input: ListConversationsInput, context?: { caller: string }): Promise<unknown>
+  getConversation(input: GetConversationInput, context?: { caller: string }): Promise<unknown>
 }

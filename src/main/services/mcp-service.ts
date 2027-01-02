@@ -10,9 +10,10 @@ import {
   MCP_TOOLS,
   MCP_SERVER_NAME,
   MCP_SERVER_VERSION,
-  LOCAL_MCP_PORT
+  LOCAL_MCP_PORT,
+  GET_CONVERSATION_TOOL_NAME
 } from './mcp-library'
-import type { McpLibraryAdapter, RecallInput, ListConversationsInput } from './mcp-library'
+import type { McpLibraryAdapter, RecallInput, ListConversationsInput, GetConversationInput } from './mcp-library'
 import {
   AUTO_LOCAL_MCP_CLIENTS,
   LocalMcpWiring,
@@ -70,6 +71,9 @@ export class McpService {
     )
     this.tools.set('list_conversations', async (input: Record<string, unknown>, context?: McpToolContext) =>
       this.requireLibrary().listConversations(toListInput(input), context)
+    )
+    this.tools.set(GET_CONVERSATION_TOOL_NAME, async (input: Record<string, unknown>, context?: McpToolContext) =>
+      this.requireLibrary().getConversation(toGetConversationInput(input), context)
     )
   }
 
@@ -382,6 +386,15 @@ function toListInput(input: Record<string, unknown>): ListConversationsInput {
     sources: Array.isArray(input.sources)
       ? input.sources.filter((v): v is string => typeof v === 'string')
       : undefined
+  }
+}
+
+function toGetConversationInput(input: Record<string, unknown>): GetConversationInput {
+  return {
+    conversation_id: typeof input.conversation_id === 'string' ? input.conversation_id : undefined,
+    handoff_id: typeof input.handoff_id === 'string' ? input.handoff_id : undefined,
+    from_turn: typeof input.from_turn === 'number' && Number.isFinite(input.from_turn) ? Math.floor(input.from_turn) : undefined,
+    max_turns: typeof input.max_turns === 'number' && Number.isFinite(input.max_turns) ? Math.floor(input.max_turns) : undefined
   }
 }
 

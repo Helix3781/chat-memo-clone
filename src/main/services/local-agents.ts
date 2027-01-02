@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { SOURCES, listSources } from '../sources'
+import { resolveCliExecutable } from './mcp-handoff'
 import type { ChannelId, LocalAgent } from '@shared/types'
 
 /** 网页型 AI 投递入口（其余渠道视为本机 CLI，上下文走复制粘贴）。 */
@@ -36,12 +37,14 @@ export function detectLocalAgents(): LocalAgent[] {
         }
       })
       const webUrl = meta.id in WEB_URLS ? (WEB_URLS[meta.id] as string | null) : null
+      const isCli = webUrl === null && meta.method === 'local'
       return {
         id: meta.id,
         label: meta.label,
         detected,
         webUrl,
-        isCli: webUrl === null && meta.method === 'local'
+        isCli,
+        launchable: webUrl !== null || (isCli && resolveCliExecutable(meta.id) !== null)
       }
     })
     // 本机已检测到的 CLI 智能体排前，网页型其次

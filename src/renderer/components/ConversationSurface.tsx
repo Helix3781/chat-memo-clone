@@ -5,9 +5,6 @@ import { useInvoke } from '../hooks/useBridge'
 import { useI18n } from '../hooks/useI18n'
 import { call } from '../lib/bridge'
 import { useToast } from '../hooks/useToast'
-import { stripSystemInjection } from '@shared/text'
-import { Popover } from './Popover'
-import { MenuItem } from './MenuItem'
 import { MessageRow } from './MessageRow'
 import { ReadGapMarker } from './ReadGapMarker'
 import { SearchInput } from './SearchInput'
@@ -15,6 +12,7 @@ import { Badge } from './Badge'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { EmptyState } from './EmptyState'
+import { Dialog } from './Dialog'
 
 export interface ConversationSurfaceProps {
   detail: ConversationDetail | undefined
@@ -54,51 +52,57 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
   const visible = turns.slice(0, INITIAL_TURNS)
   const hidden = Math.max(0, turns.length - INITIAL_TURNS)
 
-  /** 本机检测到的 AI 智能体（跨 AI 沟通 / 接着聊的可选目标）。 */
+  /** 本机 AI 列表与 MCP 接入状态（精准接续的目标）。 */
   const agents = useInvoke((api) => api.getLocalAgents(), [])
-  const aiTargets = useMemo<Array<{ key: string; label: string; webUrl: string | null; isCli: boolean; detected: boolean }>>(() => {
+  const mcpState = useInvoke((api) => api.getLocalMcpState(), [])
+
+  const handoffTargets = useMemo(() => {
     const list = (agents.data ?? []) as LocalAgent[]
-    const web = new Set(['claude', 'chatgpt', 'gemini', 'grok-bot'])
-    const selected = list.filter((a) => a.detected || web.has(a.id))
-    return [
-      ...selected.map((a) => ({ key: a.id, label: a.label, webUrl: a.webUrl, isCli: a.isCli, detected: a.detected })),
-      { key: 'none', label: t('conversation.continue.clipboardOnly'), webUrl: null, isCli: false, detected: false }
-    ]
-  }, [agents.data, t])
+    const wired = new Set<string>(((mcpState.data as { targets?: string[] } | undefined)?.targets) ?? [])
+    return list
+      .filter((a) => (a.webUrl || (a.detected && a.isCli)) && a.launchable !== false)
+      .map((a) => ({ ...a, wired: wired.has(a.id) }))
+      .sort((a, b) => Number(b.isCli) - Number(a.isCli) || a.label.localeCompare(b.label))
+  }, [agents.data, mcpState.data])
 
-  /** 单轮长度与总长度上限（超出截断，保留对话开头）。 */
-  const CONTINUE_TURN_LIMIT = 800
-  const CONTINUE_TOTAL_LIMIT = 12000
+  const [continueOpen, setContinueOpen] = useState(false)
+  const [handoffResult, setHandoffResult] = useState<{
+    handoffId: string
+    conversationId: string
+    targetLabel: string
+    prompt: string
+    method: string
+    command?: string
+    webUrl?: string
+    error?: string
+  } | null>(null)
+  const [launching, setLaunching] = useState<string | null>(null)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle')
 
-  const buildContinueContext = (): string => {
-    const header = `我在 AI 记忆助手「Chat Memo」里存过一段对话，现在想在你这接着聊。\n\n# 会话：《${detail?.title ?? ''}》（${detail?.channelId ?? ''} · ${turns.length} 轮）\n`
-    const parts: string[] = []
-    let size = header.length
-    let cut = 0
-    for (const turn of turns) {
-      const text = stripSystemInjection(turn.text).replace(/\s+/g, ' ').trim()
-      if (!text) continue
-      const role = turn.role === 'user' ? '【用户】' : turn.role === 'assistant' ? '【助手】' : `【${turn.role}】`
-      const line = `\n${role} ${text.slice(0, CONTINUE_TURN_LIMIT)}`
-      if (size + line.length > CONTINUE_TOTAL_LIMIT) { cut = turns.length - turns.indexOf(turn); break }
-      parts.push(line)
-      size += line.length
+  const startHandoff = async (targetId: string): Promise<void> => {
+    if (!detail || launching) return
+    setLaunching(targetId)
+    setCopyState('idle')
+    try {
+      const result = (await call((api) =>
+        api.handoffToAi({ channelId: detail.channelId, threadId: detail.threadId, targetId })
+      )) as typeof handoffResult
+      setHandoffResult(result)
+      toast.push(t('conversation.continueDialog.launched', { platform: result?.targetLabel ?? targetId }), 'success')
+    } catch {
+      toast.push(t('common.error'), 'error')
+    } finally {
+      setLaunching(null)
     }
-    const tail = cut > 0 ? `\n\n（后续 ${cut} 轮已截断，可在 Chat Memo 资料库查看完整内容）` : ''
-    return header + parts.join('') + tail
   }
 
-  const continueInAi = (target: { label: string; webUrl: string | null; isCli: boolean }): void => {
-    const context = buildContinueContext()
-    if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(context)
-    if (target.isCli) {
-      // 本机 CLI 智能体：复制上下文，提示粘贴到目标继续
-      toast.push(t('conversation.continue.cliHint', { name: target.label }), 'info')
-    } else if (target.webUrl) {
-      toast.push(t('conversation.continue.copied'), 'success')
-      window.open(target.webUrl, '_blank')
-    } else {
-      toast.push(t('conversation.continue.copied'), 'success')
+  const copyContinuePrompt = async (): Promise<void> => {
+    if (!handoffResult?.prompt || copyState === 'copied') return
+    try {
+      await navigator.clipboard.writeText(handoffResult.prompt)
+      setCopyState('copied')
+    } catch {
+      setCopyState('error')
     }
   }
 
@@ -131,16 +135,6 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
             <span className="cm-truncate" style={{ fontWeight: 600 }}>{detail.title}</span>
           </div>
           <div className="cm-row" style={{ gap: 6, flexWrap: 'wrap', flex: '0 1 auto' }}>
-            <Popover trigger={<Button size="sm" variant="primary"><Icon name="share" size={13} />{t('conversation.continue.title')}</Button>}>
-              {(close) => (
-                <div className="cm-menu" onMouseLeave={close}>
-                  <div className="cm-muted" style={{ fontSize: 12, padding: '4px 10px' }}>{t('conversation.continue.desc')}</div>
-                  {aiTargets.map((target) => (
-                    <MenuItem key={target.key} icon="share" label={target.label + (target.detected ? '' : ' · ' + t('conversation.continue.webOnly'))} onSelect={() => { continueInAi({ label: target.label, webUrl: target.webUrl, isCli: target.isCli }); close() }} />
-                  ))}
-                </div>
-              )}
-            </Popover>
             <Button size="sm" onClick={() => void markPresented()}>{t('library.preview')}</Button>
             <Button size="sm" onClick={onOpenList}><Icon name="library" size={13} />{t('conversation.list.title')}</Button>
           </div>
@@ -182,30 +176,69 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
       </div>
 
       <div className="cm-lib__continue">
-        <Popover trigger={
-          <button className="cm-lib__continue-btn">
-            <Icon name="brain" size={14} />
-            <Icon name="mcp" size={14} />
-            <Icon name="share" size={14} />
-            <span>{t('conversation.continue.title')}</span>
-            <Icon name="chevronRight" size={13} />
-          </button>
-        }>
-          {(close) => (
-            <div className="cm-menu" onMouseLeave={close}>
-              <div className="cm-muted" style={{ fontSize: 12, padding: '4px 10px' }}>{t('conversation.continue.desc')}</div>
-              {aiTargets.map((target) => (
-                <MenuItem
-                  key={target.key}
-                  icon="share"
-                  label={target.label + (target.detected ? '' : ' · ' + t('conversation.continue.webOnly'))}
-                  onSelect={() => { continueInAi(target); close() }}
-                />
+        <button
+          type="button"
+          className="cm-lib__continue-btn"
+          aria-haspopup="dialog"
+          onClick={() => { setCopyState('idle'); setContinueOpen(true) }}
+        >
+          <Icon name="brain" size={14} />
+          <Icon name="mcp" size={14} />
+          <Icon name="share" size={14} />
+          <span>{t('conversation.continue.title')}</span>
+          <Icon name="chevronRight" size={13} />
+        </button>
+      </div>
+
+      <Dialog
+        open={continueOpen}
+        title={t('conversation.continueDialog.title')}
+        onClose={() => { setContinueOpen(false); setHandoffResult(null) }}
+      >
+        <div className="cm-continue-dialog">
+          <p className="cm-continue-dialog__instruction">
+            {t('conversation.continueDialog.anchorHint', {
+              conversationId: `${detail.channelId}:${detail.threadId}`,
+              n: turns.length
+            })}
+          </p>
+
+          {!handoffResult ? (
+            <div className="cm-continue-dialog__targets">
+              {handoffTargets.map((target) => (
+                <button
+                  key={target.id}
+                  type="button"
+                  className="cm-continue-dialog__target"
+                  disabled={launching !== null}
+                  onClick={() => void startHandoff(target.id)}
+                >
+                  <span className="cm-continue-dialog__target-name">
+                    {target.label}
+                    <small>{target.wired ? t('conversation.continueDialog.wired') : t('conversation.continueDialog.autoWire')}</small>
+                  </span>
+                  <Icon name="chevronRight" size={14} />
+                </button>
               ))}
             </div>
+          ) : (
+            <>
+              <p className="cm-continue-dialog__status">
+                {handoffResult.error || t('conversation.continueDialog.launched', { platform: handoffResult.targetLabel })}
+                {handoffResult.command ? ` · ${handoffResult.command}` : ''}
+              </p>
+              <p className="cm-continue-dialog__prompt">{handoffResult.prompt}</p>
+              {copyState === 'error' ? (
+                <p className="cm-continue-dialog__error" role="alert">{t('conversation.continueDialog.copyFailed')}</p>
+              ) : null}
+              <button type="button" className="cm-continue-dialog__copy" onClick={() => void copyContinuePrompt()}>
+                <Icon name={copyState === 'copied' ? 'check' : 'copy'} size={15} />
+                <span>{copyState === 'copied' ? t('conversation.continueDialog.copied') : t('conversation.continueDialog.copy')}</span>
+              </button>
+            </>
           )}
-        </Popover>
-      </div>
+        </div>
+      </Dialog>
     </div>
   )
 }

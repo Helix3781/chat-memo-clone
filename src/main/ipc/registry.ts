@@ -24,9 +24,8 @@ export function handle(channel: IpcChannel, handler: IpcHandler): void {
     throw new Error(`拒绝注册未在契约中的通道：${channel}`)
   }
   if (registeredChannels.has(channel)) {
-    // 契约里同值常量组（如 INTEROP_GUIDE / INTEROP_GUIDE_CHANNELS）会重复出现，
-    // 此时保留首个 handler，仅记录一次注册。
-    log.debug(`通道重复注册被忽略（同值常量组）：${channel}`)
+    // 同一通道重复注册：保留首个 handler，仅记录一次注册。
+    log.debug(`通道重复注册被忽略：${channel}`)
     return
   }
   ipcMain.handle(channel, async (event, ...args) => {

@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "electron-updater": "6.8.11",
+    "fzstd": "0.1.1",
     "jose": "6.2.13",
     "node-sqlite3-wasm": "0.9.0",
     "smol-toml": "1.4.2",

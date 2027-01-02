@@ -10,6 +10,8 @@ import { BrowserConnectionService } from './services/browser-connection-service'
 import { ModelConnectionService } from './services/model-connection-service'
 import { McpService } from './services/mcp-service'
 import { McpRecallEngine } from './services/mcp-recall'
+import { formatConversationForMcp, getHandoff } from './services/mcp-handoff'
+import type { ChannelId } from '@shared/types'
 import { AutoSyncService } from './services/auto-sync-service'
 import { OpenVikingService } from './services/openviking-service'
 import { UpdaterService } from './services/updater-service'
@@ -114,6 +116,26 @@ function buildContext(): AppContext {
     },
     async listConversations(input) {
       return mcpRecall.listConversations(input)
+    },
+    async getConversation(input) {
+      await autoSync.syncNow()
+      let conversationId = input.conversation_id
+      if (input.handoff_id) {
+        const handoff = getHandoff(input.handoff_id)
+        if (handoff) conversationId = handoff.conversationId
+      }
+      if (!conversationId || !conversationId.includes(':')) {
+        return '请提供有效的 conversation_id（`channelId:threadId`）或 handoff_id。'
+      }
+      const separator = conversationId.indexOf(':')
+      const channelId = conversationId.slice(0, separator)
+      const threadId = conversationId.slice(separator + 1)
+      try {
+        const detail = library.read(channelId as ChannelId, threadId)
+        return formatConversationForMcp(detail, input, input.handoff_id)
+      } catch {
+        return `未找到该会话记录：${conversationId}（可先用 list_conversations 查看会话 ID）。`
+      }
     }
   })
   const updater = new UpdaterService(app.getVersion())

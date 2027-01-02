@@ -83,6 +83,15 @@ export function localMcpTargetsPath(): string {
   return join(dataRoot(), 'mcp-targets.json')
 }
 
+/** 跨 AI 精准接续（handoff）记录目录。 */
+export function handoffsDir(): string {
+  return join(dataRoot(), 'handoffs')
+}
+
+export function handoffsStorePath(): string {
+  return join(handoffsDir(), 'handoffs.json')
+}
+
 /** 采集来源扫描缓存目录。 */
 export function sourceScanCacheDir(): string {
   return join(dataRoot(), 'source-scan-cache')
@@ -110,6 +119,7 @@ export function ensureDataDirs(): void {
   ensureDir(libraryAssetsDir())
   ensureDir(importStagingDir())
   ensureDir(diagnosticsDir())
+  ensureDir(handoffsDir())
   ensureDir(sourceScanCacheDir())
   ensureDir(sourceSyncStateDir())
   ensureDir(telemetryDir())

@@ -3,6 +3,7 @@ import { stripSystemInjection } from '@shared/text'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { AppError } from '../util/errors'
+import { createLogger } from '../util/logger'
 import type { ChannelId, IngestMethod, Turn } from '@shared/types'
 
 /**
@@ -206,6 +207,7 @@ export abstract class BaseSource {
       } catch (error) {
         if (error instanceof AppError) throw error
         // 单文件解析失败不阻断整体扫描
+        createLogger('sources').warn(`解析失败：${file}`, error)
         continue
       }
     }

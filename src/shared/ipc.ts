@@ -50,6 +50,7 @@ export const LIBRARY_CHANNELS = {
 export const LOCAL_MCP_CHANNELS = {
   state: 'local-mcp:state',
   taking: 'local-mcp:taking',
+  handoff: 'local-mcp:handoff',
   changed: 'local-mcp:changed'
 } as const
 
@@ -213,15 +214,6 @@ export const PRO = {
   generateCode: 'pro:generate-code'
 } as const
 
-export const INTEROP_GUIDE = {
-  state: 'interop-guide:state',
-  dismiss: 'interop-guide:dismiss'
-} as const
-
-export const USER_ENVIRONMENT = {
-  snapshot: 'user-environment:snapshot'
-} as const
-
 /* ------------------------------------------------------------------ *
  * 通道字面量类型
  * ------------------------------------------------------------------ */
@@ -261,10 +253,6 @@ export type CheckoutChannel = (typeof CHECKOUT)[keyof typeof CHECKOUT]
 export type ProChannel = (typeof PRO)[keyof typeof PRO]
 /** `entitlement:redeem-code`（契约组 ENTITLEMENT）。 */
 export type EntitlementRedeemChannel = (typeof ENTITLEMENT)[keyof typeof ENTITLEMENT]
-/** USER_ENVIRONMENT 组的快照通道（与 USER_ENVIRONMENT_CHANNELS.snapshot 同值）。 */
-export type UserEnvironmentSnapshotAlias = (typeof USER_ENVIRONMENT)[keyof typeof USER_ENVIRONMENT]
-/** INTEROP_GUIDE 组（与 INTEROP_GUIDE_CHANNELS 同值）。 */
-export type InteropGuideAlias = (typeof INTEROP_GUIDE)[keyof typeof INTEROP_GUIDE]
 
 /** 全部通道的联合类型。 */
 export type IpcChannel =
@@ -328,9 +316,7 @@ export const CHANNEL_GROUPS = {
   TELEMETRY,
   CHECKOUT,
   ENTITLEMENT,
-  PRO,
-  INTEROP_GUIDE,
-  USER_ENVIRONMENT
+  PRO
 } as const
 
 export type ChannelGroupName = keyof typeof CHANNEL_GROUPS

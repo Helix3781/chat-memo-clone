@@ -692,6 +692,8 @@ export interface LocalAgent {
   webUrl: string | null
   /** 是否本机 CLI 智能体（上下文复制粘贴给 CLI）。 */
   isCli: boolean
+  /** 是否存在可跳转的 CLI 入口或网页入口。 */
+  launchable?: boolean
 }
 
 export interface UserEnvironmentSnapshot {

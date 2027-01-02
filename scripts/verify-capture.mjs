@@ -151,8 +151,8 @@ const EXPECTATIONS = {
     keyword: '验证码'
   },
   'deepseek-harness': {
-    threadIds: ['dsh-sess-1'],
-    turnCounts: { 'dsh-sess-1': 2 },
+    threadIds: ['dsh-sess-1', 'dsh-zstd-sess-1'],
+    turnCounts: { 'dsh-sess-1': 2, 'dsh-zstd-sess-1': 3 },
     keyword: '深度搜索'
   },
   'qwen-work': {

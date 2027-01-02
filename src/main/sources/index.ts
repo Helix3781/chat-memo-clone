@@ -18,6 +18,7 @@ import { qwenWorkSource } from './qwen-work'
 import { googleAiModeSource } from './google-ai-mode'
 import { opencodeSource } from './opencode'
 import { chatgptWebImportSource, deepseekWebImportSource } from './web-import'
+import { createLogger } from '../util/logger'
 import type { BaseSource, SourceConversation, SourceRunContext } from './types'
 import type { ChannelId } from '@shared/types'
 
@@ -93,8 +94,9 @@ export async function runAllSources(
     try {
       const found = await source.run(runContext)
       conversations.push(...found)
-    } catch {
+    } catch (error) {
       // 单个来源失败不影响其它来源
+      createLogger('sources').warn(`采集源 ${String(source.descriptor.id)} 运行失败`, error)
       continue
     }
   }

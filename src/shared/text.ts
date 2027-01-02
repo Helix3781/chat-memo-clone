@@ -15,7 +15,7 @@ export function stripSystemInjection(raw: string): string {
   text = text.replace(/<system-reminder[^>]*>[\s\S]*?<\/system-reminder>/gi, '')
   text = text.replace(/<CRON_TASK[^>]*>[\s\S]*?<\/CRON_TASK>/gi, '')
   text = text.replace(
-    /<(user_info|environment|cron|system|identity_context|project_context|workspace_context|project_layout|product_identity|context)[^>]*>[\s\S]*?<\/\1>/gi,
+    /<(user_info|environment|cron|system|identity_context|project_context|workspace_context|project_layout|product_identity|openviking-context|context)[^>]*>[\s\S]*?<\/\1>/gi,
     ''
   )
   text = text.replace(/<current_time[^>]*>[\s\S]*?<\/current_time>/gi, '')
