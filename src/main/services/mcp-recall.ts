@@ -69,36 +69,29 @@ export class McpRecallEngine {
     const delivered = DELIVERED.get(processId) ?? new Set<string>()
 
     const found = new Map<string, RecallExcerpt>()
+    const scoreByKey = new Map<string, number>()
     for (const query of queries) {
       const needle = normalize(query)
       if (!needle) continue
-      currentNeedle = needle
       const rows = this.searchRows(needle, sources, from, to)
-      for (const row of rows) {
-        const excerpt = toExcerpt(row)
+      for (const { row, score, focus } of rows) {
+        const excerpt = toExcerpt(row, focus)
         const key = excerptKey(excerpt)
-        if (found.has(key)) continue
+        if (found.has(key)) {
+          scoreByKey.set(key, Math.max(scoreByKey.get(key) ?? 0, score))
+          continue
+        }
         found.set(key, excerpt)
+        scoreByKey.set(key, score)
       }
     }
 
-    // 相关性排序：命中次数多的排前，其次时间新的
-    const hitCount = new Map<string, number>()
-    for (const query of queries) {
-      const needle = normalize(query)
-      if (!needle) continue
-      currentNeedle = needle
-      for (const row of this.searchRows(needle, sources, from, to)) {
-        const excerpt = toExcerpt(row)
-        const key = excerptKey(excerpt)
-        hitCount.set(key, (hitCount.get(key) ?? 0) + 1)
-      }
-    }
+    // 相关性排序：加权相关度分高的排前，其次时间新的
     const all = [...found.values()]
     all.sort((a, b) => {
-      const ha = hitCount.get(excerptKey(a)) ?? 0
-      const hb = hitCount.get(excerptKey(b)) ?? 0
-      if (ha !== hb) return hb - ha
+      const sa = scoreByKey.get(excerptKey(a)) ?? 0
+      const sb = scoreByKey.get(excerptKey(b)) ?? 0
+      if (sa !== sb) return sb - sa
       return b.timestamp.localeCompare(a.timestamp)
     })
 
@@ -183,15 +176,24 @@ export class McpRecallEngine {
     return { conversations, from: input.from ?? null, to: input.to ?? null }
   }
 
-  /** 在消息正文里机械检索命中行。 */
+  /** 短语优先 + 关键词分词候选检索，再在 JS 内按命中覆盖度与权重打分。 */
   private searchRows(
     needle: string,
     sources: Set<string>,
     from: string | null,
     to: string | null
-  ): Array<Record<string, unknown>> {
-    const clauses = ['LOWER(text) LIKE ?']
-    const params: unknown[] = [`%${needle}%`]
+  ): Array<{ row: Record<string, unknown>; score: number; focus: string }> {
+    const terms = tokenizeTerms(needle)
+    const conds: string[] = ['(LOWER(text) LIKE ? OR LOWER(title) LIKE ?)']
+    const matchParams: unknown[] = [`%${needle}%`, `%${needle}%`]
+    for (const term of terms.slice(0, 12)) {
+      if (term === needle) continue
+      conds.push('(LOWER(text) LIKE ? OR LOWER(title) LIKE ?)')
+      matchParams.push(`%${term}%`, `%${term}%`)
+    }
+
+    const params: unknown[] = [...matchParams]
+    const clauses = [conds.join(' OR ')]
     if (sources.size) {
       clauses.push(`channel_id IN (${[...sources].map(() => '?').join(',')})`)
       params.push(...sources)
@@ -204,32 +206,96 @@ export class McpRecallEngine {
       clauses.push('last_active_at <= ?')
       params.push(to)
     }
-    return this.database.handle
+    const rows = this.database.handle
       .prepare(
         `SELECT channel_id, thread_id, title, text, last_active_at
          FROM conversations
          WHERE ${clauses.join(' AND ')}
-         LIMIT 200`
+         ORDER BY last_active_at DESC
+         LIMIT 600`
       )
       .all(...(params as never[])) as Array<Record<string, unknown>>
+
+    const scored: Array<{ row: Record<string, unknown>; score: number; focus: string }> = []
+    for (const row of rows) {
+      const text = String(row.text ?? '').toLowerCase()
+      const title = String(row.title ?? '').toLowerCase()
+      let score = 0
+      let focus = terms[0] ?? needle
+      if (needle && text.includes(needle)) {
+        score += 200 + Math.min(needle.length, 20) * 3
+        focus = needle
+      } else if (needle && title.includes(needle)) {
+        score += 60
+      }
+      let matchedTerms = 0
+      for (const term of terms) {
+        const hits = countOccurrences(text, term, 15)
+        const inTitle = title.includes(term)
+        if (hits > 0 || inTitle) {
+          matchedTerms += 1
+          const weight = Math.min(Math.max(term.length, 2), 8)
+          score += hits * weight + (inTitle ? weight * 4 : 0)
+          if (score < 200 && hits > 0 && term.length >= focus.length) focus = term
+        }
+      }
+      if (score <= 0 || (matchedTerms === 0 && !title.includes(needle))) continue
+      scored.push({ row, score, focus })
+    }
+    scored.sort((a, b) => b.score - a.score || String(b.row.last_active_at).localeCompare(String(a.row.last_active_at)))
+    return scored
   }
 }
 
+/** 把自然语言查询拆成检索词：英文/数字按词，中文长串补充二字滑窗（短语仍作为高权原词参与）。 */
+function tokenizeTerms(needle: string): string[] {
+  const out = new Set<string>()
+  if (needle.length >= 2) out.add(needle)
+  const rawTokens = needle.match(/[一-鿿]+|[a-z0-9][a-z0-9_.-]*/gi) ?? []
+  const stop = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'you', 'are', '的', '了', '是', '在', '和'])
+  for (const tok of rawTokens) {
+    const t = tok.toLowerCase()
+    if (t.length < 2 || stop.has(t)) continue
+    out.add(t)
+    if (/^[一-鿿]+$/.test(t) && t.length >= 5) {
+      let added = 0
+      for (let i = 0; i < t.length - 1 && added < 8; i += 2, added++) {
+        out.add(t.slice(i, i + 2))
+      }
+    }
+  }
+  return [...out].sort((a, b) => b.length - a.length).slice(0, 16)
+}
+
+function countOccurrences(haystack: string, needle: string, cap: number): number {
+  if (!needle) return 0
+  let count = 0
+  let pos = 0
+  while (count < cap) {
+    const at = haystack.indexOf(needle, pos)
+    if (at < 0) break
+    count += 1
+    pos = at + Math.max(1, needle.length)
+  }
+  return count
+}
+
 /** 从正文里提取出片段（含角色标注与出处）。 */
-function toExcerpt(row: Record<string, unknown>): RecallExcerpt {
+function toExcerpt(row: Record<string, unknown>, focusTerm = ''): RecallExcerpt {
   const text = String(row.text ?? '')
   const timestamp = String(row.last_active_at ?? '')
   const cleanedFull = stripSystemInjection(text)
   const lower = cleanedFull.toLowerCase()
-  const at = currentNeedle ? lower.indexOf(currentNeedle) : -1
+  const focus = focusTerm.toLowerCase()
+  const at = focus ? lower.indexOf(focus) : -1
 
   let snippet: string
   let role: 'user' | 'assistant' = 'user'
   if (at >= 0) {
     // 命中窗口：关键词前后各留一些上下文
     const from = Math.max(0, at - 300)
-    const to = Math.min(cleanedFull.length, at + currentNeedle.length + 900)
-    snippet = cleanedFull.slice(from, to).trim()
+    const to = Math.min(cleanedFull.length, at + focus.length + 900)
+    snippet = cleanedFull.slice(from, to).replace(/^(?:User|Assistant)\n/, '').trim()
     // 角色：看窗口起点之前最近的轮次标记
     const before = cleanedFull.slice(from, at)
     const roleMatch = before.match(/(User|Assistant|用户|助手)\s*$/)
@@ -238,7 +304,7 @@ function toExcerpt(row: Record<string, unknown>): RecallExcerpt {
     const segments = cleanedFull.split(/\n(?=(?:User|Assistant|用户|助手)\n)/)
     const first = segments[0] ?? cleanedFull
     role = /^(assistant|助手)/i.test(first.trim()) ? 'assistant' : 'user'
-    snippet = first.slice(0, MAX_EXCERPT_LENGTH).trim()
+    snippet = first.replace(/^(?:User|Assistant)\n/, '').slice(0, MAX_EXCERPT_LENGTH).trim()
   }
 
   return {
@@ -252,9 +318,6 @@ function toExcerpt(row: Record<string, unknown>): RecallExcerpt {
     timestamp
   }
 }
-
-/** 当前检索词（用于在轮次里挑命中片段）。 */
-let currentNeedle = ''
 
 /** 从正文里提取出现过的日期（YYYY-MM-DD）。 */
 function extractDates(text: string): string[] {

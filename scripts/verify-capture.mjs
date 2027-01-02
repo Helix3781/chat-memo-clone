@@ -85,9 +85,11 @@ const EXPECTATIONS = {
     keyword: '叶绿体'
   },
   codex: {
-    threadIds: ['rollout-a1b2c3'],
-    turnCounts: { 'rollout-a1b2c3': 2 },
-    keyword: '快速排序'
+    threadIds: ['rollout-a1b2c3', 'codex-zst-sess-1', 'codex-dedup-sess-1', 'codex-th-only-1'],
+    turnCounts: { 'rollout-a1b2c3': 2, 'codex-zst-sess-1': 2, 'codex-dedup-sess-1': 2, 'codex-th-only-1': 2 },
+    keyword: '快速排序',
+    searchableThreadIds: ['rollout-a1b2c3', 'codex-zst-sess-1'],
+    forbiddenThreadIds: ['codex-subagent-ignore']
   },
   cursor_user: {
     threadIds: ['composer-9'],
@@ -141,8 +143,8 @@ const EXPECTATIONS = {
     keyword: 'rebase'
   },
   opencode: {
-    threadIds: ['ses_1'],
-    turnCounts: { 'ses_1': 2 },
+    threadIds: ['ses_1', 'ses_db_1'],
+    turnCounts: { 'ses_1': 2, 'ses_db_1': 2 },
     keyword: 'Vite'
   },
   'claude-code': {

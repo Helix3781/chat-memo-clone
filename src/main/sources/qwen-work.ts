@@ -12,7 +12,7 @@ export class QwenWorkSource extends BaseSource {
     id: 'qwen-work' as ChannelId,
     label: 'Qwen Work',
     method: 'local',
-    relativeDirs: ['.config/Qwen', 'AppData/Roaming/Qwen', 'AppData/Local/Qwen'],
+    relativeDirs: ['.qwenworkcn/projects', '.config/Qwen', 'AppData/Roaming/Qwen', 'AppData/Local/Qwen'],
     fileSuffixes: ['.json', '.jsonl'],
     incremental: true
   }
