@@ -5,6 +5,7 @@ import { useInvoke, useSubscribe } from '../hooks/useBridge'
 import { call } from '../lib/bridge'
 import { useToast } from '../hooks/useToast'
 import type { BrowserConnectionState, SourceSettingState } from '@shared/types'
+import { Button } from './Button'
 import { Icon } from './Icon'
 import { ChannelGlyph } from './ChannelGlyph'
 
@@ -89,11 +90,94 @@ export function SourcesPanel(): JSX.Element {
 
   const browserState = browser.data as BrowserConnectionState | undefined
   const browserStatus = browserState?.status ?? 'disconnected'
-  const browserStatusText = t(`browser.state.${browserStatus}`)
-  const browserDesc =
-    browserStatus === 'error' && browserState?.lastError?.message
-      ? browserState.lastError.message
-      : t('connect.local.pluginDesc')
+  // 服务启动失败（端口被占用等）：status 仍是 disconnected，失败原因在 lastError 里。
+  const portBlocked = browserState?.lastError?.code === 'browser_port_in_use'
+  const serviceUnavailable = browserState?.lastError?.code === 'browser_port_unavailable'
+  const browserPort = browserState?.port ?? 3791
+
+  const browserStatusText = portBlocked
+    ? t('browser.status.portInUse')
+    : serviceUnavailable
+      ? t('browser.status.serviceUnavailable')
+      : t(('browser.state.' + browserStatus) as 'browser.state.disconnected')
+
+  const browserDesc = portBlocked
+    ? t('browser.hint.portInUse', { port: browserPort })
+    : serviceUnavailable
+      ? t('browser.hint.serviceUnavailable')
+      : browserStatus === 'paired'
+        ? t('browser.hint.paired')
+        : browserStatus === 'pairing'
+          ? t('browser.hint.pairing')
+          : browserStatus === 'expired'
+            ? t('browser.hint.expired')
+            : browserStatus === 'error' && browserState?.lastError?.message
+              ? browserState.lastError.message
+              : t('connect.local.pluginDesc')
+
+  const browserAct = async (
+    method: 'pair' | 'cancel' | 'retry' | 'unlink' | 'openPlugin' | 'reconnect'
+  ): Promise<void> => {
+    const result = await call((api) =>
+      method === 'pair'
+        ? api.pairBrowser()
+        : method === 'cancel'
+          ? api.cancelBrowserPairing()
+          : method === 'retry'
+            ? api.retryBrowserPairing()
+            : method === 'unlink'
+              ? api.unlinkBrowser()
+              : method === 'openPlugin'
+                ? api.openBrowserPlugin()
+                : api.reconnectBrowser()
+    )
+    browser.reload()
+    if (result !== undefined) toast.push(t('common.done'), 'success')
+  }
+
+  const renderBrowserActions = (): JSX.Element | null => {
+    if (portBlocked || serviceUnavailable) return null
+    if (browserStatus === 'paired') {
+      return (
+        <>
+          <Button size="sm" variant="primary" onClick={() => void browserAct('openPlugin')}>
+            <Icon name="external" size={12} />{t('browser.plugin')}
+          </Button>
+          <Button size="sm" onClick={() => void browserAct('reconnect')}>
+            <Icon name="refresh" size={12} />{t('browser.reconnect')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => void browserAct('unlink')}>{t('browser.unlink')}</Button>
+        </>
+      )
+    }
+    if (browserStatus === 'pairing') {
+      return (
+        <>
+          <Button size="sm" variant="primary" onClick={() => void browserAct('retry')}>
+            <Icon name="refresh" size={12} />{t('browser.retry')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => void browserAct('cancel')}>{t('browser.cancel')}</Button>
+        </>
+      )
+    }
+    if (browserStatus === 'expired' || browserStatus === 'error') {
+      return (
+        <Button size="sm" variant="primary" onClick={() => void browserAct('retry')}>
+          <Icon name="refresh" size={12} />{t('browser.retry')}
+        </Button>
+      )
+    }
+    return (
+      <>
+        <Button size="sm" variant="primary" onClick={() => void browserAct('pair')}>
+          <Icon name="plusCircle" size={12} />{t('browser.pair')}
+        </Button>
+        <Button size="sm" onClick={() => void browserAct('openPlugin')}>
+          <Icon name="external" size={12} />{t('browser.plugin')}
+        </Button>
+      </>
+    )
+  }
 
   return (
     <div className="cm-stack" style={{ gap: 0 }}>
@@ -132,15 +216,30 @@ export function SourcesPanel(): JSX.Element {
           <h2 className="cm-interop-label">{t('connect.local.webTitle')}</h2>
         </div>
         <div className="cm-interop-list">
-          <div className="cm-interop-row">
+          <div className="cm-interop-row is-plugin">
             <span className="cm-interop-row__icon"><ChannelGlyph id="memo" /></span>
             <span className="cm-interop-row__main">
               <b>
                 {t('connect.local.pluginName')}
-                <span className={'cm-plugin-status' + (browserStatus === 'paired' ? ' is-ok' : '')}>{browserStatusText}</span>
+                <span
+                  className={
+                    'cm-plugin-status' +
+                    (browserStatus === 'paired' ? ' is-ok' : '') +
+                    (portBlocked || serviceUnavailable ? ' is-warn' : '')
+                  }
+                >
+                  {browserStatusText}
+                </span>
               </b>
               <span title={browserDesc}>{browserDesc}</span>
+              {browserStatus === 'pairing' && browserState?.pairingCode ? (
+                <span className="cm-plugin-pair-code">
+                  {t('browser.pairingCode')}
+                  <b className="cm-mono cm-plugin-pair-code__value">{browserState.pairingCode}</b>
+                </span>
+              ) : null}
             </span>
+            <span className="cm-interop-row__acts">{renderBrowserActions()}</span>
           </div>
         </div>
       </section>

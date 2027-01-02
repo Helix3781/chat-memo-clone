@@ -99,6 +99,7 @@ export class BrowserConnectionService {
           ? 'browser_port_in_use'
           : 'browser_port_unavailable'
         this.lastError = { code, message: error.message }
+        this.emitChanged()
         reject(new AppError(code, `浏览器协议服务启动失败：${error.message}`, { cause: error }))
       })
       server.listen(this.port, '127.0.0.1', () => {
@@ -109,6 +110,7 @@ export class BrowserConnectionService {
     })
     this.server = server
     this.status = 'disconnected'
+    this.lastError = null
     log.info(`浏览器协议服务已监听 http://127.0.0.1:${this.port}${BROWSER_PATH}`)
     this.emitChanged()
     return this.state()

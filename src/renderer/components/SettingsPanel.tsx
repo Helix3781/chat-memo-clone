@@ -9,7 +9,6 @@ import { Badge } from './Badge'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { CopyButton } from './CopyButton'
-import { BrowserConnectionSection } from './BrowserConnectionSection'
 import { OpenVikingSection } from './OpenVikingSection'
 
 export interface SettingsPanelProps {
@@ -85,8 +84,6 @@ export function SettingsPanel({ locale, onLocaleChange }: SettingsPanelProps) {
       </div>
 
       <OpenVikingSection />
-
-      <BrowserConnectionSection />
 
       <div className="cm-card cm-card-pad cm-stack" style={{ gap: 12 }}>
         <span className="cm-section-title">{t('settings.directories')}</span>

@@ -64,7 +64,7 @@ const en = {
   'connect.local.saveAria': 'Save conversations from {name}',
   'connect.local.webTitle': 'Web AI chats',
   'connect.local.pluginName': 'Chat Memo browser extension',
-  'connect.local.pluginDesc': 'Pair the browser extension in Settings → Browser connection to archive web chats automatically.',
+  'connect.local.pluginDesc': 'Install the Chat Memo browser extension to archive web AI chats automatically.',
   'connect.import.sources': 'Import sources',
   'connect.import.imported': 'Imported content',
   'connect.import.empty': 'Nothing imported yet',
@@ -518,6 +518,14 @@ const en = {
   'browser.unlink': 'Unlink',
   'browser.retry': 'Retry',
   'browser.cancel': 'Cancel',
+  'browser.pair': 'Pair',
+  'browser.status.portInUse': 'Port in use',
+  'browser.status.serviceUnavailable': 'Connection service unavailable',
+  'browser.hint.portInUse': 'Browser connection port {port} is in use. Quit the app using it (possibly another Chat Memo), then restart this app.',
+  'browser.hint.serviceUnavailable': 'The browser connection service could not start. Restart Chat Memo and try again.',
+  'browser.hint.paired': 'The browser extension is connected; web chats are archived automatically.',
+  'browser.hint.pairing': 'Enter the pairing code in the browser extension to finish connecting.',
+  'browser.hint.expired': 'The pairing code expired. Please pair again.',
 
   /* ---- Import / export ---- */
   'import.title': 'Import / Export',
