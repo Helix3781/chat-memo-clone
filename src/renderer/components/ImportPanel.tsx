@@ -1,4 +1,4 @@
-/** 导入页（对齐原版「连接 → 导入」）：拖拽/选择导出文件 + 已导入列表。 */
+/** 导入 tab（对齐原版「连接 → 导入」）：导入来源（拖拽/选择导出文件）+ 已导入的内容。 */
 import { useMemo, useRef, useState } from 'react'
 import { useI18n } from '../hooks/useI18n'
 import { useInvoke, useSubscribe } from '../hooks/useBridge'
@@ -8,10 +8,7 @@ import type { ConversationImportEntry } from '@shared/types'
 import { Button } from './Button'
 import { Badge } from './Badge'
 import { Icon } from './Icon'
-
-export interface ImportPanelProps {
-  onOpenAssist: () => void
-}
+import { ChannelGlyph } from './ChannelGlyph'
 
 /** 原版三个导入来源（网页导出文件）。 */
 const SOURCES = [
@@ -27,7 +24,7 @@ const STATUS_KIND: Record<string, 'success' | 'warning' | 'danger' | 'default'> 
   failed: 'danger'
 }
 
-export function ImportPanel({ onOpenAssist }: ImportPanelProps) {
+export function ImportPanel(): JSX.Element {
   const { t } = useI18n()
   const toast = useToast()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -73,22 +70,33 @@ export function ImportPanel({ onOpenAssist }: ImportPanelProps) {
   }
 
   return (
-    <div className="cm-stack" style={{ gap: 14 }}>
-      <div className="cm-card cm-card-pad cm-stack" style={{ gap: 10 }}>
-        <span className="cm-section-title">{t('import.title')}</span>
-
+    <div className="cm-stack" style={{ gap: 0 }}>
+      <section className="cm-interop-group" style={{ marginTop: 0 }}>
+        <div className="cm-interop-group__head">
+          <h2 className="cm-interop-label">{t('connect.import.sources')}</h2>
+          {busy ? <span className="cm-muted" style={{ fontSize: 12 }}>{t('common.loading')}</span> : null}
+        </div>
+        <div className="cm-interop-list">
+          <div className="cm-interop-row">
+            <span className="cm-interop-row__icon"><ChannelGlyph id="remote" /></span>
+            <span className="cm-interop-row__main">
+              <b>{t('import.add')}</b>
+              <span>{t('import.desc')}</span>
+            </span>
+            <span className="cm-interop-row__cell" style={{ width: 'auto' }}>
+              <Button size="sm" variant="primary" onClick={() => void choose()}>{t('import.choose')}</Button>
+            </span>
+          </div>
+        </div>
         <div
-          className={'cm-import__drop' + (dragging ? ' cm-import__drop--on' : '')}
+          className={'cm-import__drop cm-import__drop--compact' + (dragging ? ' cm-import__drop--on' : '')}
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           onClick={() => fileInput.current?.click()}
         >
-          <Icon name="file" size={22} />
-          <div className="cm-stack" style={{ gap: 2, alignItems: 'center' }}>
-            <span style={{ fontWeight: 600 }}>{t('import.add')}</span>
-            <span className="cm-muted" style={{ fontSize: 12 }}>{t('import.desc')}</span>
-          </div>
+          <Icon name="file" size={18} />
+          <span>{t('import.dropHint')}</span>
           <input
             ref={fileInput}
             type="file"
@@ -101,60 +109,55 @@ export function ImportPanel({ onOpenAssist }: ImportPanelProps) {
             }}
           />
         </div>
-        <div className="cm-muted" style={{ fontSize: 12 }}>{t('import.desc')}</div>
 
-        <div className="cm-stack" style={{ gap: 8 }}>
+        <div className="cm-interop-list" style={{ marginTop: 8 }}>
           {SOURCES.map((source) => (
-            <div key={source.id} className="cm-row-between">
-              <div className="cm-stack" style={{ gap: 2, minWidth: 0 }}>
-                <span style={{ fontWeight: 600, fontSize: 13 }}>{source.label}</span>
-                <span className="cm-muted" style={{ fontSize: 12 }}>{source.hint}</span>
-              </div>
-              <Button size="sm" onClick={() => void choose()}>{t('import.choose')}</Button>
+            <div key={source.id} className="cm-interop-row">
+              <span className="cm-interop-row__icon"><ChannelGlyph id={source.id} /></span>
+              <span className="cm-interop-row__main">
+                <b>{source.label}</b>
+                <span title={source.hint}>{source.hint}</span>
+              </span>
+              <span className="cm-interop-row__cell" style={{ width: 'auto' }}>
+                <Button size="sm" onClick={() => void choose()}>{t('import.choose')}</Button>
+              </span>
             </div>
           ))}
         </div>
+      </section>
 
-        <div className="cm-row">
-          <Button size="sm" onClick={onOpenAssist}>
-            <Icon name="plusCircle" size={13} />{t('import.title')}
-          </Button>
-          {busy ? <span className="cm-muted" style={{ fontSize: 12 }}>{t('common.loading')}</span> : null}
+      <section className="cm-interop-group">
+        <div className="cm-interop-group__head">
+          <h2 className="cm-interop-label">{t('connect.import.imported')}</h2>
         </div>
-      </div>
-
-      <div className="cm-card cm-card-pad cm-stack" style={{ gap: 10 }}>
-        <span className="cm-section-title">{t('import.title')}</span>
-        {entries.length === 0 ? (
-          <div className="cm-muted" style={{ fontSize: 12 }}>{t('import.empty')}</div>
-        ) : (
-          <>
-            {pending.length > 0 ? (
-              <div className="cm-stack" style={{ gap: 6 }}>
-                {pending.map((entry) => (
-                  <div key={entry.id} className="cm-row-between">
-                    <span className="cm-truncate" style={{ fontSize: 13 }}>{entry.displayName || entry.id}</span>
-                    <Badge kind={STATUS_KIND[entry.status] ?? 'default'}>{entry.status}</Badge>
+        <div className="cm-interop-list">
+          {entries.length === 0 ? (
+            <div className="cm-muted" style={{ fontSize: 12, padding: '14px 0' }}>{t('connect.import.empty')}</div>
+          ) : (
+            <>
+              {pending.map((entry) => (
+                <div key={entry.id} className="cm-interop-row">
+                  <span className="cm-interop-row__main">
+                    <b>{entry.displayName || entry.id}</b>
+                  </span>
+                  <Badge kind={STATUS_KIND[entry.status] ?? 'default'}>{entry.status}</Badge>
+                </div>
+              ))}
+              {done.map((entry) => (
+                <div key={entry.id} className="cm-interop-row">
+                  <span className="cm-interop-row__main">
+                    <b>{entry.displayName || entry.id}</b>
+                  </span>
+                  <div className="cm-row" style={{ gap: 8 }}>
+                    <Badge kind="success">{entry.status}</Badge>
+                    <button className="cm-btn cm-btn--sm" onClick={() => void remove(entry.id)}>{t('import.remove')}</button>
                   </div>
-                ))}
-              </div>
-            ) : null}
-            {done.length > 0 ? (
-              <div className="cm-stack" style={{ gap: 6 }}>
-                {done.map((entry) => (
-                  <div key={entry.id} className="cm-row-between">
-                    <span className="cm-truncate" style={{ fontSize: 13 }}>{entry.displayName || entry.id}</span>
-                    <div className="cm-row" style={{ gap: 8 }}>
-                      <Badge kind="success">{entry.status}</Badge>
-                      <button className="cm-btn cm-btn--sm" onClick={() => void remove(entry.id)}>{t('import.remove')}</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </>
-        )}
-      </div>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      </section>
     </div>
   )
 }

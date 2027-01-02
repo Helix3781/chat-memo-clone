@@ -15,8 +15,7 @@ import { SettingsPanel } from './components/SettingsPanel'
 import { OnboardingFlow } from './components/OnboardingFlow'
 import { UpdateDialog } from './components/UpdateDialog'
 import { UpdateFloatingButton } from './components/UpdateFloatingButton'
-import { SourcesPanel } from './components/SourcesPanel'
-import { InteropGuide } from './components/InteropGuide'
+import { ConnectPage, type ConnectView } from './components/ConnectPage'
 import { ModelConnectionSheet } from './components/ModelConnectionSheet'
 import { SearchDialog } from './components/SearchDialog'
 import { ActivityReadingDialog } from './components/ActivityReadingDialog'
@@ -28,16 +27,14 @@ export type MainTab =
   | 'library'
   | 'daily'
   | 'settings'
-  | 'sources'
-  | 'interop'
+  | 'connect'
   | 'model'
 
-const NAV: Array<{ tab: MainTab; icon: IconName; key: 'nav.home' | 'nav.library' | 'nav.daily' | 'nav.import' | 'nav.model' | 'nav.localMcp' | 'nav.remoteMcp' | 'nav.interop' | 'nav.settings' | 'nav.sources' | 'nav.update' }> = [
+const NAV: Array<{ tab: MainTab; icon: IconName; key: 'nav.home' | 'nav.library' | 'nav.daily' | 'nav.import' | 'nav.model' | 'nav.localMcp' | 'nav.remoteMcp' | 'nav.interop' | 'nav.settings' | 'nav.sources' | 'nav.update' | 'nav.connect' }> = [
   { tab: 'home', icon: 'home', key: 'nav.home' },
   { tab: 'library', icon: 'library', key: 'nav.library' },
-  { tab: 'sources', icon: 'mcp', key: 'nav.sources' },
+  { tab: 'connect', icon: 'interop', key: 'nav.connect' },
   { tab: 'daily', icon: 'daily', key: 'nav.daily' },
-  { tab: 'interop', icon: 'interop', key: 'nav.interop' },
   { tab: 'model', icon: 'model', key: 'nav.model' },
   { tab: 'settings', icon: 'settings', key: 'nav.settings' }
 ]
@@ -47,6 +44,7 @@ function MainWindow(): React.ReactElement {
   useTheme()
 
   const [tab, setTab] = useState<MainTab>('home')
+  const [connectView, setConnectView] = useState<ConnectView>('local')
   const [searchOpen, setSearchOpen] = useState(false)
   const [updateOpen, setUpdateOpen] = useState(false)
   const [activityId, setActivityId] = useState<string | null>(null)
@@ -122,7 +120,14 @@ function MainWindow(): React.ReactElement {
         <SourceStatusBar />
         <div className="cm-content-scroll">
           {tab === 'home' && (
-            <HomeTab onSearch={() => setSearchOpen(true)} onOpenActivity={openActivity} onOpenInterop={() => setTab('interop')} />
+            <HomeTab
+              onSearch={() => setSearchOpen(true)}
+              onOpenActivity={openActivity}
+              onOpenInterop={() => {
+                setConnectView('interop')
+                setTab('connect')
+              }}
+            />
           )}
           {tab === 'library' && (
             <LibraryTab onOpenSearch={() => setSearchOpen(true)} openRequest={pendingOpen} onOpenRequestHandled={() => setPendingOpen(null)} />
@@ -133,11 +138,8 @@ function MainWindow(): React.ReactElement {
           {tab === 'settings' && (
             <SettingsPanel locale={locale} onLocaleChange={(next) => void setLocale(next)} />
           )}
-          {tab === 'sources' && (
-            <SourcesPanel onOpenAssist={() => setTab('model')} />
-          )}
-          {tab === 'interop' && (
-            <InteropGuide onOpenLocalMcp={() => setTab('interop')} />
+          {tab === 'connect' && (
+            <ConnectPage view={connectView} onViewChange={setConnectView} />
           )}
           {tab === 'model' && (
             <ModelConnectionSheet open onClose={() => setTab('home')} />

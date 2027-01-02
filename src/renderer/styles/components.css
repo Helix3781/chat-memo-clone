@@ -1719,3 +1719,17 @@
 .cm-interop-code { margin: 0; padding: 10px 12px; border: 1px solid var(--cm-border); border-radius: 8px; background: var(--cm-bg-inset); font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.55; color: var(--cm-text-secondary); white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow: auto; }
 .cm-interop-token-list { display: flex; flex-direction: column; gap: 6px; }
 .cm-interop-token { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--cm-bg-inset); font-size: 13px; }
+
+/* ---- 连接页：本地备份 / 跨 AI 互通 / 导入 三 tab 合一（对齐原版「连接」） ---- */
+.cm-connect { width: 100%; max-width: 544px; margin: 0 auto; padding-bottom: 40px; }
+.cm-connect-tabs { display: flex; align-items: center; gap: 22px; margin-bottom: 20px; }
+.cm-connect-tabs button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 500; color: var(--cm-text-muted); cursor: pointer; transition: color 150ms ease; }
+.cm-connect-tabs button:hover { color: var(--cm-text-secondary); }
+.cm-connect-tabs button.on { color: var(--cm-text); font-weight: 600; box-shadow: inset 0 -2px 0 currentColor; }
+.cm-connect .cm-interop { max-width: none; margin: 0; padding-bottom: 0; }
+.cm-cn-more { display: inline-flex; align-items: center; gap: 4px; width: 100%; height: 40px; border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--cm-text-muted); cursor: pointer; }
+.cm-cn-more:hover { color: var(--cm-text); }
+.cm-interop-row.is-missing { opacity: 0.55; }
+.cm-plugin-status { margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--cm-text-muted); }
+.cm-plugin-status.is-ok { color: var(--cm-success); }
+.cm-import__drop--compact { flex-direction: row; gap: 8px; margin-top: 8px; padding: 12px; border-radius: 10px; font-size: 12.5px; }

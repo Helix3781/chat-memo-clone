@@ -16,6 +16,7 @@ import type {
   SourceSettingState
 } from '@shared/types'
 import { Button } from './Button'
+import { ChannelGlyph } from './ChannelGlyph'
 import { CopyButton } from './CopyButton'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
@@ -41,45 +42,7 @@ const REMOTE_CHIPS = [
   { id: 'doubao', nameKey: 'interop.name.doubao' as const }
 ] as const
 
-/** 本机图标（自绘字母徽标，不复用原软件品牌资源）。 */
-const GLYPH: Record<string, { ch: string; bg: string; fg?: string }> = {
-  codex: { ch: 'C', bg: '#10a37f' },
-  'claude-code': { ch: 'C', bg: '#d97757' },
-  workbuddy: { ch: 'W', bg: '#12b76a' },
-  'deepseek-harness': { ch: 'D', bg: '#4d6bfe' },
-  zcode: { ch: 'Z', bg: '#1f2937' },
-  antigravity: { ch: 'A', bg: '#7c3aed' },
-  'qwen-work': { ch: '千', bg: '#615ced' },
-  'other-local': { ch: '+', bg: '#eef0f4', fg: '#475569' },
-  memo: { ch: 'M', bg: '#0a84ff' },
-  manus: { ch: 'M', bg: '#1f2937' },
-  'grok-bot': { ch: 'G', bg: '#111827' },
-  claude: { ch: 'C', bg: '#d97757' },
-  chatgpt: { ch: 'O', bg: '#10a37f' },
-  doubao: { ch: '豆', bg: '#3b82f6' },
-  remote: { ch: '+', bg: '#eef0f4', fg: '#475569' }
-}
-
-function ChannelGlyph({ id, size = 28 }: { id: string; size?: number }): JSX.Element {
-  const g = GLYPH[id] ?? { ch: '?', bg: '#94a3b8' }
-  return (
-    <span
-      className="cm-glyph"
-      aria-hidden="true"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: Math.round(size * 0.3),
-        background: g.bg,
-        color: g.fg ?? '#fff',
-        fontSize: Math.round(size * 0.46)
-      }}
-    >
-      {g.ch}
-    </span>
-  )
-}
-
+/** 本机图标（自绘字母徽标，见 ChannelGlyph）。 */
 function Switch({
   checked,
   disabled,
