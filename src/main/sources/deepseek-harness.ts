@@ -1,16 +1,19 @@
-import { readFile } from 'node:fs/promises'
-import { basename, dirname } from 'node:path'
+import { readFile, stat } from 'node:fs/promises'
+import { basename } from 'node:path'
 import { BaseSource, type SourceConversation, type SourceDescriptor, type SourceRunContext } from './types'
 import { decompressSessionLog } from './dsh-zstd'
-import { stripSystemInjection } from '@shared/text'
 import type { ChannelId, Turn } from '@shared/types'
 
 /**
  * DeepSeek Harness 采集器。
  *
- * 扫描 ~/.dsh/sessions（session.v4.jsonl.zstd 多帧压缩事件流，解压后专用解析）
- * 与 ~/.dsh/storages/session_projcache/sessions（会话 JSON）、AppData 本地数据。
- * 除 .zstd 事件流外，轮次抽取与归一化由 BaseSource.parseGeneric 统一实现。
+ * `session.vN.jsonl[.zstd]` 按原版 v1.0.20 解码器规则解析：
+ * - 校验 header（version 与文件名代次一致、必填字段类型）；
+ * - 子代理会话（origin === 'subagent'）直接跳过；
+ * - 严格 seq 连续性 + 62 个已知事件白名单（未标记 ignorable 的未知事件判为不可读）；
+ * - 只收 surfaceOp === 'append' 的消息，user 只收 source.kind === 'user'（剔除记忆/时间/运行时上下文注入）；
+ * - 标题优先 session/title，回退首条用户消息或工作目录名；assistant 只取 text 块（剔除 reasoning/tool-call）。
+ * 非 session*.jsonl(.zstd) 文件（如旧索引夹具）仍走通用解析。
  */
 export class DeepSeekHarnessSource extends BaseSource {
   readonly descriptor: SourceDescriptor = {
@@ -28,110 +31,267 @@ export class DeepSeekHarnessSource extends BaseSource {
   }
 
   protected async parse(file: string, context: SourceRunContext): Promise<SourceConversation[]> {
-    if (!file.toLowerCase().endsWith('.zstd')) return this.parseGeneric(file)
-    // session.v4.jsonl.zstd：多帧 zstd 压缩的事件流，解压后按 dsh 事件结构解析。
+    const channelId = this.descriptor.id
+    if (generation(basename(file)) === null) return this.parseGeneric(file)
+
+    // mtime + size 缓存：未变化的会话在 5/15/30 分钟自动采集时不再重复解压，避免主进程长时占用 CPU。
+    let mtimeMs = 0
+    let size = -1
     try {
-      const buffer = await readFile(file)
-      const text = decompressSessionLog(buffer).toString('utf8')
-      return parseDshSessionLog(text, file, this.descriptor.id)
+      const info = await stat(file)
+      mtimeMs = info.mtimeMs
+      size = info.size
     } catch {
-      // 解不开 = 该文件计为 1 个「无法读取的会话」（对齐原版：解析时顺带上报，不做目录扫描）。
+      // stat 失败则按未缓存处理，后续 readFile 会走原逻辑
+    }
+    const cached = size >= 0 ? sessionLogCache.get(file) : undefined
+    if (cached && cached.mtimeMs === mtimeMs && cached.size === size) {
+      if (cached.failed) {
+        context.unreadableByChannel?.set(channelId, (context.unreadableByChannel.get(channelId) ?? 0) + 1)
+      }
+      return cached.conversations
+    }
+
+    try {
+      const raw = await readFile(file)
+      const bytes = file.toLowerCase().endsWith('.zstd') ? decompressSessionLog(raw) : raw
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      const conversations = parseDshSessionLog(text, file, channelId)
+      if (size >= 0) sessionLogCache.set(file, { mtimeMs, size, failed: false, conversations })
+      return conversations
+    } catch {
+      if (size >= 0) sessionLogCache.set(file, { mtimeMs, size, failed: true, conversations: [] })
       if (context.unreadableByChannel) {
-        const id = this.descriptor.id
-        context.unreadableByChannel.set(id, (context.unreadableByChannel.get(id) ?? 0) + 1)
+        context.unreadableByChannel.set(channelId, (context.unreadableByChannel.get(channelId) ?? 0) + 1)
       }
       return []
     }
   }
 }
 
-/* ------------------------------------------------------------------ *
- * session.v4.jsonl 事件流解析
- * ------------------------------------------------------------------ */
+const sessionLogCache = new Map<string, { mtimeMs: number; size: number; failed: boolean; conversations: SourceConversation[] }>()
 
-interface DshEventRecord {
-  type?: string
-  id?: string
-  createdAt?: number
-  time?: number
-  data?: {
-    inserted?: Array<{ role?: string; content?: unknown; id?: string }>
+/** 与原版一致的文件名代次识别（session.jsonl → 0，session.v4.jsonl.zstd → 4）。 */
+export function generation(name: string): number | null {
+  const match = /^session(?:\.v([1-9]\d*))?\.jsonl(?:\.zstd)?$/.exec(name)
+  if (!match) return null
+  const version = Number(match[1] ?? 0)
+  return Number.isSafeInteger(version) ? version : null
+}
+
+/** @deepseek-ai/dsh-session KNOWN_SESSION_EVENT_TYPES（与原版 v1.0.20 随包版本一致，62 项）。 */
+export const KNOWN_DSH_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
+  'agent-preset/selected',
+  'agent/inbox/spliced',
+  'approval/asked',
+  'approval/decided',
+  'approval/policy',
+  'assistant/attempt',
+  'assistant/message',
+  'command/done',
+  'command/run',
+  'compaction/end',
+  'compaction/prune',
+  'compaction/start',
+  'compaction/summary',
+  'deliverables/presented',
+  'developer/message',
+  'feedback/message-delete',
+  'feedback/message-put',
+  'feedback/record',
+  'goal/change',
+  'hook/invoked',
+  'hook/result',
+  'image/offload',
+  'job/registered',
+  'job/settled',
+  'llm/retry',
+  'llm/retry-started',
+  'model/selection',
+  'permission/preset',
+  'plan/mode',
+  'request/context',
+  'request/header',
+  'sandbox/mode',
+  'schedule/change',
+  'session-log-deepseek/delivery-accepted',
+  'session/end-seed',
+  'session/title',
+  'session/title-llm-request',
+  'step/end',
+  'step/start',
+  'subagent/catalog',
+  'subagent/descriptor',
+  'subagent/model-selection-policy',
+  'system/message',
+  'team/member',
+  'team/message/delivered',
+  'team/message/queued',
+  'team/task',
+  'todo/write',
+  'tool-workflow/agent-end',
+  'tool-workflow/agent-start',
+  'tool-workflow/run-end',
+  'tool-workflow/run-start',
+  'tool/call',
+  'tool/ptc-dispatch',
+  'tool/ptc-dispatch-start',
+  'tool/result',
+  'turn/end',
+  'turn/start',
+  'user/message',
+  'web/deepseek-search-llm-request',
+  'working-directory/change',
+  'workspace/changes'
+])
+
+const MAX_VERSION = 4
+const CHANNEL_ID = 'deepseek-harness'
+
+function obj(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
+}
+
+function count(value: unknown): boolean {
+  return Number.isSafeInteger(value) && (value as number) >= 0
+}
+
+interface DshHeader {
+  id: string
+  version: number
+  createdAt: number
+  cwd?: string
+  subagent: boolean
+}
+
+function headerOf(fileName: string, first: string): DshHeader {
+  const row = obj(JSON.parse(first))
+  if (
+    !row ||
+    row.type !== 'session' ||
+    typeof row.id !== 'string' ||
+    !row.id ||
+    !count(row.version) ||
+    (row.version as number) > MAX_VERSION ||
+    generation(basename(fileName)) !== row.version ||
+    !count(row.createdAt) ||
+    (row.delegationDepth !== undefined && !count(row.delegationDepth)) ||
+    (row.cwd !== undefined && typeof row.cwd !== 'string') ||
+    (row.parentSession !== undefined && typeof row.parentSession !== 'string') ||
+    (row.origin !== undefined && row.origin !== 'subagent') ||
+    ((row.version as number) >= 2 ? typeof row.isSeeded !== 'boolean' : row.seedLength !== undefined && !count(row.seedLength))
+  ) {
+    throw new Error('invalid_data')
+  }
+  return {
+    id: row.id,
+    version: row.version as number,
+    createdAt: row.createdAt as number,
+    ...(typeof row.cwd === 'string' ? { cwd: row.cwd } : {}),
+    subagent: row.origin === 'subagent'
   }
 }
 
-/** 事件流里的用户/助手消息以 `agent/inbox/spliced` 记录的 inserted 列表出现。 */
-function parseDshSessionLog(text: string, file: string, channelId: ChannelId): SourceConversation[] {
-  const records: DshEventRecord[] = []
-  for (const line of text.split('\n')) {
-    const trimmed = line.trim()
-    if (!trimmed) continue
-    try {
-      const parsed: unknown = JSON.parse(trimmed)
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        records.push(parsed as DshEventRecord)
-      }
-    } catch {
+function isUserPromptSource(value: unknown): boolean {
+  const source = obj(value)
+  if (!source || typeof source.kind !== 'string' || !source.kind.trim()) throw new Error('invalid_data')
+  return source.kind === 'user'
+}
+
+/** 解析解压后的 session.vN.jsonl 事件流（抛错表示该会话不可读；返回 [] 表示正常跳过）。 */
+export function parseDshSessionLog(
+  text: string,
+  file: string,
+  channelId: ChannelId = CHANNEL_ID as ChannelId
+): SourceConversation[] {
+  const lines = text.split('\n')
+  const header = headerOf(file, lines[0] ?? '')
+  if (header.subagent) return []
+
+  const ids = new Set<string>()
+  let nextSeq = 0
+  let title: string | undefined
+  let firstUser = ''
+  let lastActiveAt = header.createdAt
+  const turns: Turn[] = []
+
+  for (let index = 1; index < lines.length; index++) {
+    const line = lines[index].trim()
+    if (!line) continue
+    const row = obj(JSON.parse(line))
+    const data = obj(row?.data)
+    if (!row || !data || typeof row.type !== 'string') throw new Error('invalid_data')
+
+    if (header.version <= 1 && ['text-chunks', 'reasoning-chunks', 'tool-call-chunks'].includes(row.type)) {
+      const payload = row.type === 'tool-call-chunks' ? data.args : data.texts
+      if (!Array.isArray(payload) || !payload.length || row.seq0 !== nextSeq) throw new Error('invalid_data')
+      nextSeq += payload.length
       continue
     }
-  }
-
-  const session = records.find((record) => record.type === 'session')
-  const threadId =
-    (typeof session?.id === 'string' && session.id) || basename(dirname(file))
-
-  const turns: Turn[] = []
-  for (const record of records) {
-    if (record.type !== 'agent/inbox/spliced') continue
-    const inserted = Array.isArray(record.data?.inserted) ? record.data?.inserted ?? [] : []
-    const time = typeof record.time === 'number' && Number.isFinite(record.time) ? record.time : 0
-    for (const item of inserted) {
-      const role = item.role === 'assistant' ? 'assistant' : item.role === 'tool' ? 'tool' : 'user'
-      const text = dshItemText(item.content)
-      if (!text) continue
-      turns.push({
-        index: turns.length + 1,
-        role,
-        text,
-        time: time || Date.now()
-      })
+    if (row.seq !== nextSeq++) throw new Error('invalid_data')
+    if (typeof row.time !== 'number' || !Number.isFinite(row.time)) throw new Error('invalid_data')
+    const ts = row.time
+    if (!KNOWN_DSH_SESSION_EVENT_TYPES.has(row.type) && row.ignorable !== true && !(header.version <= 1 && row.type === 'assistant/chunk')) {
+      throw new Error('invalid_data')
     }
+
+    if (row.type === 'session/title') {
+      if (typeof data.title !== 'string' || !data.title.trim()) throw new Error('invalid_data')
+      title = data.title
+      continue
+    }
+    if (row.type !== 'user/message' && row.type !== 'assistant/message') continue
+
+    if (row.surfaceOp !== 'append') {
+      const replacement = obj(row.surfaceOp)
+      if (replacement?.op !== 'replace' || !count(replacement.startSeq) || !count(replacement.endSeq)) {
+        throw new Error('invalid_data')
+      }
+      continue
+    }
+
+    const role = row.type === 'user/message' ? 'user' : 'assistant'
+    const message = role === 'user' ? data : obj(data.message) ?? (header.version === 0 ? data : null)
+    if (!message || !Array.isArray(message.content) || (message.role !== role && !(header.version === 0 && message.role === undefined))) {
+      throw new Error('invalid_data')
+    }
+    if (role === 'user' && !isUserPromptSource(message.source)) continue
+
+    const id = typeof message.id === 'string' && message.id ? message.id : header.version === 0 ? `legacy-message:${header.id}:${row.seq}` : null
+    if (!id || ids.has(id)) throw new Error('invalid_data')
+    ids.add(id)
+
+    const parts: string[] = []
+    for (const value of message.content) {
+      const block = obj(value)
+      if (!block || typeof block.type !== 'string') throw new Error('invalid_data')
+      if (block.type === 'text') {
+        if (typeof block.text !== 'string') throw new Error('invalid_data')
+        parts.push(block.text)
+      } else if (block.type !== 'image' && block.type !== 'file' && block.type !== 'reasoning' && block.type !== 'tool-call') {
+        throw new Error('invalid_data')
+      }
+    }
+    const visible = parts.join('\n').trim()
+    if (!visible) continue
+    if (role === 'user' && !firstUser) firstUser = visible
+    lastActiveAt = Math.max(lastActiveAt, ts)
+    turns.push({ index: turns.length + 1, role, text: visible, time: ts })
   }
-  if (!turns.length) return []
 
-  const sessionCreatedAt = typeof session?.createdAt === 'number' ? session.createdAt : 0
-  const lastTime = Math.max(...turns.map((turn) => turn.time), sessionCreatedAt)
+  if (!turns.some((turn) => turn.role === 'user')) return []
 
+  const rawTitle = (title || firstUser || (header.cwd ? basename(header.cwd) : null) || header.id).trim().replace(/\s+/g, ' ')
   return [
     {
       channelId,
-      threadId,
-      title: titleFromTurns(turns),
-      lastActiveAt: new Date(lastTime || Date.now()).toISOString(),
+      threadId: header.id,
+      title: rawTitle.length > 80 ? rawTitle.slice(0, 80) : rawTitle,
+      lastActiveAt: new Date(lastActiveAt || Date.now()).toISOString(),
       turns,
       ingestMethod: 'local'
     }
   ]
-}
-
-/** inserted 项的 content：字符串直取；数组取其中 text 片段拼接。 */
-function dshItemText(content: unknown): string {
-  if (typeof content === 'string') return content
-  if (!Array.isArray(content)) return ''
-  const parts: string[] = []
-  for (const part of content) {
-    if (part && typeof part === 'object' && typeof (part as { text?: unknown }).text === 'string') {
-      parts.push((part as { text: string }).text)
-    }
-  }
-  return parts.join('\n').trim()
-}
-
-/** 标题：第一条用户消息的首行（剥掉系统注入，与通用解析器 titleFromTurns 同规则）。 */
-function titleFromTurns(turns: Turn[]): string {
-  const firstUser = turns.find((turn) => turn.role === 'user')
-  const text = stripSystemInjection(firstUser?.text ?? '').replace(/\s+/g, ' ').trim()
-  if (!text) return 'DeepSeek Harness 会话'
-  return text.length > 60 ? `${text.slice(0, 60)}…` : text
 }
 
 export const deepseekHarnessSource = new DeepSeekHarnessSource()

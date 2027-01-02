@@ -152,7 +152,7 @@ const EXPECTATIONS = {
   },
   'deepseek-harness': {
     threadIds: ['dsh-sess-1', 'dsh-zstd-sess-1'],
-    turnCounts: { 'dsh-sess-1': 2, 'dsh-zstd-sess-1': 3 },
+    turnCounts: { "dsh-sess-1": 2, "dsh-zstd-sess-1": 2 },
     keyword: '深度搜索'
   },
   'qwen-work': {

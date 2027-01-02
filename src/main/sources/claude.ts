@@ -17,10 +17,11 @@ export class ClaudeSource extends BaseSource {
     incremental: true
   }
 
-  /** 排除 claude-code 渠道的文件（cc-sess 等归 claude-code）。 */
+  /** 排除 Claude Code 渠道的文件（UUID 命名的会话 jsonl 与 cc-sess 归 claude-code，避免重复入库）。 */
   protected override selectFile(file: string, _rootDir: string): boolean {
     const name = file.toLowerCase()
-    if (name.includes('cc-sess') || name.includes('sessions')) return false
+    if (name.includes('cc-sess')) return false
+    if (/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jsonl?$/.test(name)) return false
     return true
   }
 

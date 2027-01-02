@@ -130,6 +130,7 @@ const api = {
     ipcRenderer.invoke(LOCAL_MCP_CHANNELS.handoff, input),
   getRemoteMcpState: () => ipcRenderer.invoke(REMOTE_MCP_CHANNELS.state),
   refreshRemoteMcp: () => ipcRenderer.invoke(REMOTE_MCP_CHANNELS.refresh),
+  reconnectRemoteMcp: () => ipcRenderer.invoke(REMOTE_MCP_CHANNELS.reconnect),
   createRemoteMcpToken: (label: string) =>
     ipcRenderer.invoke(REMOTE_MCP_CHANNELS.createToken, { label }),
   revokeRemoteMcpGrant: (grantId: string) =>

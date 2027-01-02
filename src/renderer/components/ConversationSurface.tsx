@@ -5,6 +5,7 @@ import { useInvoke } from '../hooks/useBridge'
 import { useI18n } from '../hooks/useI18n'
 import { call } from '../lib/bridge'
 import { useToast } from '../hooks/useToast'
+import { channelDisplayName } from '@shared/channel-labels'
 import { MessageRow } from './MessageRow'
 import { ReadGapMarker } from './ReadGapMarker'
 import { SearchInput } from './SearchInput'
@@ -13,6 +14,8 @@ import { Button } from './Button'
 import { Icon } from './Icon'
 import { EmptyState } from './EmptyState'
 import { Dialog } from './Dialog'
+import { Popover } from './Popover'
+import { MenuItem } from './MenuItem'
 
 export interface ConversationSurfaceProps {
   detail: ConversationDetail | undefined
@@ -23,8 +26,23 @@ export interface ConversationSurfaceProps {
 /** \u9996\u5C4F\u6E32\u67D3\u524D\u82E5\u5E72\u8F6E\uFF0C\u5176\u4F59\u6298\u53E0\u4E3A ReadGapMarker\u3002 */
 const INITIAL_TURNS = 20
 
+/** 上次活动时间：今天 HH:mm、昨天「昨天 HH:mm」、更早 YYYY/M/D HH:mm。 */
+function formatLastActive(iso: string, locale: 'zh-CN' | 'en'): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (v: number): string => String(v).padStart(2, '0')
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const yesterday = new Date(today)
+  yesterday.setDate(yesterday.getDate() - 1)
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`
+  if (d >= today) return hm
+  if (d >= yesterday) return `${locale === 'zh-CN' ? '昨天' : 'Yesterday'} ${hm}`
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${hm}`
+}
+
 export function ConversationSurface({ detail, loading, onOpenList }: ConversationSurfaceProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const toast = useToast()
   const [query, setQuery] = useState('')
   const [matchIndex, setMatchIndex] = useState(0)
@@ -127,42 +145,51 @@ export function ConversationSurface({ detail, loading, onOpenList }: Conversatio
   }
 
   return (
-    <div className="cm-stack" style={{ height: '100%' }}>
-      <div className="cm-card cm-card-pad cm-stack" style={{ gap: 8 }}>
-        <div className="cm-row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <div className="cm-row" style={{ gap: 8, minWidth: 0, flex: '1 1 160px' }}>
-            <Badge kind="primary">{detail.channelId}</Badge>
-            <span className="cm-truncate" style={{ fontWeight: 600 }}>{detail.title}</span>
-          </div>
-          <div className="cm-row" style={{ gap: 6, flexWrap: 'wrap', flex: '0 1 auto' }}>
-            <Button size="sm" onClick={() => void markPresented()}>{t('library.preview')}</Button>
-            <Button size="sm" onClick={onOpenList}><Icon name="library" size={13} />{t('conversation.list.title')}</Button>
-          </div>
+    <div className="cm-conv" style={{ height: '100%' }}>
+      <div className="cm-conv__header">
+        <div className="cm-conv__title-row">
+          <h2 className="cm-conv__title">{detail.title}</h2>
+          <Popover trigger={
+            <button type="button" className="cm-btn cm-btn--sm cm-btn--ghost" aria-label="more">
+              <Icon name="menu" size={16} />
+            </button>
+          }>
+            {(close) => (
+              <div className="cm-menu" onMouseLeave={close}>
+                <MenuItem icon="library" label={t('conversation.list.title')} onSelect={() => { onOpenList(); close() }} />
+                <MenuItem icon="check" label={t('library.preview')} onSelect={() => { void markPresented(); close() }} />
+              </div>
+            )}
+          </Popover>
         </div>
-        <div className="cm-muted" style={{ fontSize: 12 }}>
-          {t('library.detail.turns', { n: turns.length })} - {t('library.messages', { n: detail.messageCount })}
+        <div className="cm-conv__subtitle cm-muted">
+          {channelDisplayName(detail.channelId)} · {locale === 'zh-CN' ? '上次活动' : 'Last active'} {formatLastActive(detail.lastActiveAt, locale)}
         </div>
-        <SearchInput
-          value={query}
-          onChange={(next) => { setQuery(next); setMatchIndex(0) }}
-          placeholder={t('conversation.searchPlaceholder')}
-          right={
-            matches.length
-              ? <Badge kind="warning">{t('conversation.searchCount', { current: matchIndex + 1, total: matches.length })}</Badge>
-              : undefined
-          }
-        />
-        <div className="cm-row" style={{ gap: 6 }}>
-          <button className="cm-btn cm-btn--sm" disabled={matchIndex <= 0} onClick={() => setMatchIndex((i) => Math.max(0, i - 1))}>
-            <Icon name="chevronLeft" size={13} />{t('conversation.searchPrev')}
-          </button>
-          <button className="cm-btn cm-btn--sm" disabled={matchIndex >= matches.length - 1} onClick={() => setMatchIndex((i) => Math.min(matches.length - 1, i + 1))}>
-            {t('conversation.searchNext')}<Icon name="chevronRight" size={13} />
-          </button>
+        <div className="cm-conv__search-row">
+          <SearchInput
+            value={query}
+            onChange={(next) => { setQuery(next); setMatchIndex(0) }}
+            placeholder={t('conversation.searchPlaceholder')}
+            right={
+              matches.length
+                ? <Badge kind="warning">{t('conversation.searchCount', { current: matchIndex + 1, total: matches.length })}</Badge>
+                : undefined
+            }
+          />
+          {matches.length > 0 ? (
+            <div className="cm-row" style={{ gap: 4, flex: 'none' }}>
+              <button className="cm-btn cm-btn--sm cm-btn--ghost" disabled={matchIndex <= 0} onClick={() => setMatchIndex((i) => Math.max(0, i - 1))}>
+                <Icon name="chevronLeft" size={13} />
+              </button>
+              <button className="cm-btn cm-btn--sm cm-btn--ghost" disabled={matchIndex >= matches.length - 1} onClick={() => setMatchIndex((i) => Math.min(matches.length - 1, i + 1))}>
+                <Icon name="chevronRight" size={13} />
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
 
-      <div className="cm-selectable" style={{ overflowY: 'auto', flex: '1 1 auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="cm-conv__messages cm-selectable">
         {visible.map((turn, index) => (
           <MessageRow key={turn.index} turn={turn} channelId={detail.channelId} threadId={detail.threadId} highlighted={matches[matchIndex] === index} />
         ))}

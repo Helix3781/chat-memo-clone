@@ -5,7 +5,7 @@ import { useI18n } from '../hooks/useI18n'
 import { useInvoke, useSubscribe } from '../hooks/useBridge'
 import { call } from '../lib/bridge'
 import { useToast } from '../hooks/useToast'
-import { relativeTime } from '../lib/format'
+import { channelDisplayName } from '@shared/channel-labels'
 import { SearchInput } from './SearchInput'
 import { TodayPanel } from './TodayPanel'
 import { StorageOverview } from './StorageOverview'
@@ -20,15 +20,16 @@ export interface HomeTabProps {
   onOpenActivity: (item: ActivityItem) => void
   /** 打开「跨 AI 互通引导」。 */
   onOpenInterop?: () => void
+  onOpenLocalBackup?: () => void
 }
 
-export function HomeTab({ onSearch, onOpenActivity, onOpenInterop }: HomeTabProps) {
-  const { t, locale } = useI18n()
+export function HomeTab({ onSearch, onOpenActivity, onOpenInterop, onOpenLocalBackup }: HomeTabProps) {
+  const { t } = useI18n()
   const toast = useToast()
   const [search, setSearch] = useState('')
   const [syncing, setSyncing] = useState(false)
 
-  const home = useInvoke((api) => api.homeRead(8), [])
+  const home = useInvoke((api) => api.homeRead(40), [])
   const agents = useInvoke((api) => api.getLocalAgents(), [])
 
   /** 已检测到的本机 AI（跨 AI 互通卡里的图标链）。 */
@@ -41,14 +42,18 @@ export function HomeTab({ onSearch, onOpenActivity, onOpenInterop }: HomeTabProp
     [agents.data]
   )
 
-  /** 渠道 ID → 显示名（总存储占比列表用）。 */
-  const channelLabels = useMemo(
-    () =>
-      Object.fromEntries(
-        ((agents.data ?? []) as Array<{ id: string; label: string }>).map((a) => [a.id, a.label])
-      ),
-    [agents.data]
-  )
+  /** 渠道 ID → 显示名（总存储占比列表用，补齐全渠道中文显示名）。 */
+  const channelLabels = useMemo(() => {
+    const labels: Record<string, string> = {}
+    for (const id of ['workbuddy', 'deepseek-harness', 'codex', 'claude', 'claude-code', 'chatgpt', 'zcode', 'antigravity']) {
+      labels[id] = channelDisplayName(id)
+    }
+    for (const a of (agents.data ?? []) as Array<{ id: string; label: string }>) {
+      if (a.id !== 'codex') labels[a.id] = a.label
+    }
+    labels.codex = 'ChatGPT（Codex）'
+    return labels
+  }, [agents.data])
 
   useSubscribe((events, handler) => events.onLibraryChanged(handler), () => {
     home.reload()
@@ -61,7 +66,7 @@ export function HomeTab({ onSearch, onOpenActivity, onOpenInterop }: HomeTabProp
     threadId: String(item.threadId ?? ''),
     title: String(item.title ?? ''),
     excerpt: String(item.preview ?? ''),
-    time: relativeTime(String(item.lastActiveAt ?? ''), locale),
+    time: String(item.lastActiveAt ?? ''),
     turns: Number(item.messageCount ?? 0)
   }))
 
@@ -101,6 +106,7 @@ export function HomeTab({ onSearch, onOpenActivity, onOpenInterop }: HomeTabProp
             interopIcons={interopIcons}
             interopPro={false}
             onOpenInterop={onOpenInterop}
+            onOpenLocalBackup={onOpenLocalBackup}
           />
           <StorageOverview
             messages={data?.totalMessages ?? 0}

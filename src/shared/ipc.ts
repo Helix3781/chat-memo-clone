@@ -95,6 +95,7 @@ export const TRAY_CHANNELS = {
 export const REMOTE_MCP_CHANNELS = {
   state: 'remote-mcp:state',
   refresh: 'remote-mcp:refresh',
+  reconnect: 'remote-mcp:reconnect',
   createToken: 'remote-mcp:create-token',
   revokeGrant: 'remote-mcp:revoke-grant',
   revokeToken: 'remote-mcp:revoke-token',

@@ -127,6 +127,7 @@ function MainWindow(): React.ReactElement {
                 setConnectView('interop')
                 setTab('connect')
               }}
+              onOpenLocalBackup={() => setTab('library')}
             />
           )}
           {tab === 'library' && (

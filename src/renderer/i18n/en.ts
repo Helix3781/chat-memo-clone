@@ -86,7 +86,7 @@ const en = {
   'nav.update': 'Update',
 
   /* ---- Home ---- */
-  'home.searchPlaceholder': 'Search conversations, messages and files…',
+  'home.searchPlaceholder': 'Search',
   'home.status.connected': 'Connected',
   'home.status.syncing': 'Syncing…',
   'home.status.unavailable': 'Unavailable',

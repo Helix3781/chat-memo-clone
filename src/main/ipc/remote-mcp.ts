@@ -14,11 +14,23 @@ interface RemoteMcpRecord {
   sources: RemoteMcpState['sources']
 }
 
-/** 远程 MCP 通道（6 个）。 */
-export function registerRemoteMcpHandlers(_context: AppContext): void {
+/** 远程 MCP 通道（7 个，与原版 v1.0.20 一致含 reconnect）。 */
+export function registerRemoteMcpHandlers(context: AppContext): void {
   handle(REMOTE_MCP_CHANNELS.state, async () => remoteState())
 
   handle(REMOTE_MCP_CHANNELS.refresh, async () => {
+    const state = await remoteState()
+    send(REMOTE_MCP_CHANNELS.changed, state)
+    return state
+  })
+
+  handle(REMOTE_MCP_CHANNELS.reconnect, async () => {
+    try {
+      await context.mcp.stop()
+      await context.mcp.start()
+    } catch {
+      // 重启失败由 local-mcp 状态与 remote-mcp:state 呈现
+    }
     const state = await remoteState()
     send(REMOTE_MCP_CHANNELS.changed, state)
     return state

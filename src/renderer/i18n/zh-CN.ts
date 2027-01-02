@@ -84,7 +84,7 @@ const zhCN = {
   'nav.update': '更新',
 
   /* ---- 首页 ---- */
-  'home.searchPlaceholder': '搜索会话、消息与文件…',
+  'home.searchPlaceholder': '搜索',
   'home.status.connected': '已连接',
   'home.status.syncing': '同步中…',
   'home.status.unavailable': '不可用',
@@ -94,7 +94,7 @@ const zhCN = {
   'home.today.seeEffect': '看看效果',
   'home.today.interopDesc': '让你能够自由跨 AI 对话，互通上下文',
   'home.today.noNewMessages': '今天还没有新消息',
-  'home.today.title': '今天',
+  'home.today.title': '今日动态',
   'home.today.saved': '存下',
   'home.today.read': '被读',
     'home.today.messages': '条消息',

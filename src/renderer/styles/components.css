@@ -575,33 +575,44 @@
   color: var(--cm-text-muted);
 }
 
-/* 消息气泡 */
+/* 消息气泡（对齐原版：用户圆角气泡靠右，助手纯正文靠左） */
+.cm-conv { display: flex; flex-direction: column; gap: 14px; min-height: 0; position: relative; }
+.cm-conv__header { display: flex; flex-direction: column; gap: 6px; flex: none; padding: 2px 2px 0; }
+.cm-conv__title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cm-conv__title { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.35; color: var(--cm-text); overflow-wrap: anywhere; }
+.cm-conv__subtitle { font-size: 13px; line-height: 1.4; }
+.cm-conv__search-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.cm-conv__search-row > *:first-child { flex: 1 1 auto; min-width: 0; }
+.cm-conv__messages { overflow-y: auto; flex: 1 1 auto; display: flex; flex-direction: column; gap: 14px; padding: 6px 4px 44px; }
+
 .cm-msg {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-width: 78%;
-  padding: 11px 15px;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 2px;
   border-radius: var(--cm-radius-bubble-agent);
-  border: 1px solid var(--cm-border-subtle);
-  background: var(--cm-bubble-assistant-bg);
-  box-shadow: var(--cm-shadow-sm);
+  border: none;
+  background: transparent;
+  box-shadow: none;
   user-select: text;
 }
 
 .cm-msg--user {
   align-self: flex-end;
-  border-radius: var(--cm-radius-bubble-user);
+  max-width: 86%;
+  padding: 11px 15px;
+  border-radius: 16px 16px 4px 16px;
   background: var(--cm-bubble-user-bg);
-  border-color: var(--cm-bubble-user-border);
+  border: 1px solid var(--cm-bubble-user-border);
 }
 
-/* 助手（agent）气泡：靠左对齐（对齐原版 .msg.agent） */
+/* 助手（agent）：纯正文流，不加气泡外壳（对齐原版 .msg.agent） */
 .cm-msg--agent {
-  align-self: flex-start;
-  border-radius: var(--cm-radius-bubble-agent);
-  background: var(--cm-bubble-assistant-bg);
-  border-color: var(--cm-border-subtle);
+  align-self: stretch;
+  border-radius: 0;
+  background: transparent;
+  border-color: transparent;
 }
 
 .cm-msg--system,
@@ -1307,8 +1318,8 @@
 }
 
 .cm-lib__side {
-  width: 286px;
-  flex: 0 1 286px;
+  width: 310px;
+  flex: 0 1 310px;
   min-width: 190px;
   display: flex;
   flex-direction: column;
@@ -1842,3 +1853,26 @@
 .cm-plugin-pair-code { display: inline-flex; align-items: center; gap: 8px; color: var(--cm-text-secondary) !important; }
 .cm-plugin-pair-code__value { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--cm-bg-inset); color: var(--cm-text) !important; font-size: 14px; letter-spacing: 3px; }
 .cm-import__drop--compact { flex-direction: row; gap: 8px; margin-top: 8px; padding: 12px; border-radius: 10px; font-size: 12.5px; }
+
+/* 首页最近活动时间线（对齐原版：左侧渠道图标 + 竖向连接线，右侧标题与时间、下方存入消息数） */
+.cm-recent { display: flex; flex-direction: column; gap: 10px; }
+.cm-recent__head { padding: 0 2px; }
+.cm-recent__more { border: none; background: none; color: var(--cm-text-muted); font-size: 13px; cursor: pointer; padding: 2px 4px; font-family: inherit; }
+.cm-recent__more:hover { color: var(--cm-accent); }
+.cm-recent__list { display: flex; flex-direction: column; }
+.cm-recent__row { display: flex; align-items: stretch; gap: 14px; width: 100%; text-align: left; border: none; background: transparent; padding: 0; cursor: pointer; font-family: inherit; color: inherit; }
+.cm-recent__rail { position: relative; width: 32px; flex: none; display: flex; justify-content: center; }
+.cm-recent__rail::after { content: ''; position: absolute; top: 44px; bottom: 0; left: 50%; width: 1px; background: var(--cm-border-subtle); transform: translateX(-0.5px); }
+.cm-recent__row--last .cm-recent__rail::after { display: none; }
+.cm-recent__icon { position: relative; z-index: 1; margin-top: 4px; display: inline-flex; border-radius: 9px; box-shadow: 0 0 0 4px var(--cm-bg); }
+.cm-recent__body { flex: 1 1 auto; min-width: 0; padding: 4px 8px 16px 0; display: flex; flex-direction: column; gap: 4px; border-radius: 8px; transition: background 160ms cubic-bezier(0.25,0.1,0.25,1); }
+.cm-recent__row:hover .cm-recent__body { background: var(--cm-bg-subtle); }
+.cm-recent__line1 { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.cm-recent__title { font-size: 14px; font-weight: 600; color: var(--cm-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cm-recent__time { font-size: 12px; color: var(--cm-text-muted); white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
+.cm-recent__sub { font-size: 12px; color: var(--cm-text-muted); }
+
+/* 跨 AI 互通卡图标链 */
+.cm-interop-flow { display: inline-flex; border-radius: 9px; }
+.cm-interop-dots { width: 18px; border-top: 2px dotted var(--cm-border); flex: none; }
+.cm-interop-see { color: var(--cm-accent); font-weight: 500; }

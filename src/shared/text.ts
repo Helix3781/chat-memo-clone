@@ -25,6 +25,7 @@ export function stripSystemInjection(raw: string): string {
   text = text.replace(/<craft_mode[^>]*>[\s\S]*?<\/craft_mode>/gi, '')
   text = text.replace(/<connector-status[^>]*>[\s\S]*?<\/connector-status>/gi, '')
   text = text.replace(/<task-notification[^>]*>[\s\S]*?<\/task-notification>/gi, '')
+  text = text.replace(/<openviking-context[^>]*>[\s\S]*?<\/openviking-context>/gi, '')
   // 历史压缩块：previous_tool_call / previous_assistant_message / previous_user_message
   text = text.replace(/<previous_tool_call[^>]*>[\s\S]*?<\/previous_tool_call>/gi, '')
   text = text.replace(/<previous_assistant_message[^>]*>[\s\S]*?<\/previous_assistant_message>/gi, '')
@@ -42,6 +43,7 @@ export function stripSystemInjection(raw: string): string {
   // ③ 未闭合兜底：系统注入被截断时，去掉孤立的开启标签及其后残留
   text = text.replace(/<system-reminder[^>]*>[\s\S]*$/i, '')
   text = text.replace(/<CRON_TASK[^>]*>[\s\S]*$/i, '')
+  text = text.replace(/<openviking-context[^>]*>[\s\S]*$/i, '')
 
   return text
 }

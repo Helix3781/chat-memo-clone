@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import type { DatabaseService } from '../db'
+import type { SourceConversation } from '../sources/types'
 import type { SQLInputValue as SQLParam } from 'node:sqlite'
 import { AppError } from '../util/errors'
 import { createLogger } from '../util/logger'
@@ -57,6 +58,7 @@ export class LibraryService {
   private grokHistoryJob: { cancel(): void } | null = null
   private lastSyncAt: string | null = null
   private activeJobs = 0
+  private resyncInFlight: Promise<{ scanned: number; saved: number }> | null = null
   /** 最近一次扫描中各渠道「发现但无法读取」的会话数（解析过程中顺带上报，无额外目录扫描）。 */
   private unreadableByChannel: Map<ChannelId, number> = new Map()
 
@@ -493,25 +495,58 @@ export class LibraryService {
     this.events.emit('saving', payload)
   }
 
-  /** 重新扫描（重扫采集来源）。 */
-  async resync(skipSourceIds: readonly string[] = []): Promise<{ scanned: number; saved: number }> {
+  /** 重新扫描（重扫采集来源）；并发调用合并为同一任务，避免多轮全量扫描互相拖慢。 */
+  resync(skipSourceIds: readonly string[] = []): Promise<{ scanned: number; saved: number }> {
+    if (this.resyncInFlight) return this.resyncInFlight
+    const job = this.runResync(skipSourceIds).finally(() => {
+      if (this.resyncInFlight === job) this.resyncInFlight = null
+    })
+    this.resyncInFlight = job
+    return job
+  }
+
+  private async runResync(skipSourceIds: readonly string[]): Promise<{ scanned: number; saved: number }> {
     this.activeJobs += 1
     try {
-      // 由采集器骨架填充；此处至少执行一次全量重建索引。
       const { runAllSources } = await import('../sources/index')
+      let written = 0
       const result = await runAllSources({
         skipSourceIds,
         onConversation: (conversation) => {
-          this.saveConversation(conversation)
+          if (this.saveConversationIfChanged(conversation)) written += 1
         }
       })
       this.unreadableByChannel = result.unreadableByChannel
       this.lastSyncAt = new Date().toISOString()
       this.emitChanged('resync')
-      return { scanned: result.scanned, saved: result.saved }
+      return { scanned: result.scanned, saved: written }
     } finally {
       this.activeJobs -= 1
     }
+  }
+
+  /** 未变化（标题/最后活跃时间/轮数/字节数一致）则跳过 FTS 重索引与 turns 重写；返回是否实际写入。 */
+  saveConversationIfChanged(conversation: SourceConversation): boolean {
+    const db = this.database.handle
+    const lastActiveAt = conversation.lastActiveAt ?? new Date().toISOString()
+    const text = conversation.turns
+      .map((turn) => `${turn.role === 'user' ? 'User' : turn.role === 'assistant' ? 'Assistant' : turn.role}\n${turn.text}`)
+      .join('\n\n')
+    const byteSize = Buffer.byteLength(text, 'utf8')
+    const row = db
+      .prepare('SELECT title, last_active_at AS lastActiveAt, message_count AS messageCount, byte_size AS byteSize FROM conversations WHERE channel_id = ? AND thread_id = ?')
+      .get(conversation.channelId, conversation.threadId) as { title: string; lastActiveAt: string; messageCount: number; byteSize: number } | undefined
+    if (
+      row &&
+      row.title === conversation.title &&
+      row.lastActiveAt === lastActiveAt &&
+      Number(row.messageCount) === conversation.turns.length &&
+      Number(row.byteSize) === byteSize
+    ) {
+      return false
+    }
+    this.saveConversation(conversation)
+    return true
   }
 
   /** 最近一次扫描中各渠道「发现但无法读取」的会话数（对齐原版：解析时顺带统计，无额外扫描）。 */
